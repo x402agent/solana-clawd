@@ -1,0 +1,60 @@
+name: Wallet Lean kernel verification
+on:
+  pull_request:
+    paths:
+      - 'packages/agentwallet/lean/**'
+      - '.github/workflows/wallet-lean-kernel.yml'
+  push:
+    branches: [newnew]
+    paths:
+      - 'packages/agentwallet/lean/**'
+      - '.github/workflows/wallet-lean-kernel.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install pinned official Lean toolchain
+        shell: bash
+        run: |
+          curl --fail --silent --show-error --location https://elan.lean-lang.org/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain leanprover/lean4:v4.36.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Check policy declarations and audit assumptions
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/wallet-lean"
+          lean --version | tee "$RUNNER_TEMP/wallet-lean/version.txt"
+          sha256sum packages/agentwallet/lean/WalletPolicy.lean | tee "$RUNNER_TEMP/wallet-lean/source.sha256"
+          lean -DwarningAsError=true packages/agentwallet/lean/WalletPolicy.lean | tee "$RUNNER_TEMP/wallet-lean/axioms.txt"
+          python3 - <<'PY'
+          import os, pathlib, re
+          s = pathlib.Path(os.environ['RUNNER_TEMP'], 'wallet-lean', 'axioms.txt').read_text()
+          names = {'noUnauthenticated','noDisallowedOrigin','noHttpKeyExport','noHttpVaultExport','noUnverifiedMigration','noOverwrite','noUnauthenticatedMigration'}
+          checked = set()
+          for line in s.splitlines():
+              m = re.fullmatch(r"'WalletPolicy\.(\w+)' (?:depends on axioms: \[(.*?)\]|does not depend on any axioms)", line.strip())
+              if not m: continue
+              name, axioms = m.groups()
+              if name not in names: continue
+              allowed = {'propext','Quot.sound','Classical.choice'}
+              actual = set(x.strip() for x in (axioms or '').split(',') if x.strip())
+              if actual - allowed: raise SystemExit('Unexpected axiom in ' + name)
+              checked.add(name)
+          if checked != names: raise SystemExit('Missing axiom audit: ' + str(names - checked))
+          print('Seven abstract policy theorems kernel-checked; runtime refinement is not established.')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wallet-lean-kernel-evidence
+          path: ${{ runner.temp }}/wallet-lean/
+          if-no-files-found: error
+          retention-days: 14

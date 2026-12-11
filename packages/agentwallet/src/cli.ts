@@ -25,7 +25,7 @@ program
   .command("serve")
   .description("Start the vault HTTP server")
   .option("-p, --port <port>", "Port to listen on", "9099")
-  .option("-h, --host <host>", "Host to bind", "0.0.0.0")
+  .option("-h, --host <host>", "Host to bind", process.env.VAULT_HOST ?? "127.0.0.1")
   .option("--token <token>", "API bearer token for authentication")
   .action(async (options) => {
     try {
@@ -34,7 +34,8 @@ program
         port: parseInt(options.port, 10),
         host: options.host,
         apiToken: options.token ?? process.env.VAULT_API_TOKEN,
-        cors: true,
+        cors: false,
+        allowRemote: process.env.VAULT_ALLOW_REMOTE === "true",
       });
     } catch (err) {
       console.error("[VAULT] Failed to start server:", err);

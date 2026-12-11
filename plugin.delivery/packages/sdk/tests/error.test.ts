@@ -43,7 +43,7 @@ describe('createErrorResponse', () => {
     const body = { message: 'Plugin API not found' };
     const response = createErrorResponse(errorType, body);
     expect(response.status).toBe(404);
-    expect(await response.text()).toEqual(JSON.stringify({ body, errorType }));
+    expect(await response.text()).toEqual(JSON.stringify({ body: { message: 'Request could not be completed' }, errorType }));
   });
 
   it('should handle string error types and use default 500 status', async () => {
@@ -51,7 +51,7 @@ describe('createErrorResponse', () => {
     const body = { message: 'An unknown error occurred' };
     const response = createErrorResponse(errorType, body);
     expect(response.status).toBe(500);
-    expect(await response.text()).toEqual(JSON.stringify({ body, errorType }));
+    expect(await response.text()).toEqual(JSON.stringify({ body: { message: 'Internal server error' }, errorType: 500 }));
   });
 
   it('should handle numeric error types and use the number as status', async () => {
@@ -59,7 +59,7 @@ describe('createErrorResponse', () => {
     const body = { message: 'Bad request' };
     const response = createErrorResponse(errorType, body);
     expect(response.status).toBe(errorType);
-    expect(await response.text()).toEqual(JSON.stringify({ body, errorType: 400 }));
+    expect(await response.text()).toEqual(JSON.stringify({ body: { message: 'Request could not be completed' }, errorType: 400 }));
   });
 });
 

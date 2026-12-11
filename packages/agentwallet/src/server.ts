@@ -3,6 +3,7 @@
  * Express-based REST API for vault operations
  */
 
+import { createHash, timingSafeEqual } from "node:crypto";
 import express, { type Request, type Response, type NextFunction } from "express";
 import type { Vault } from "./vault.js";
 import type { ServerConfig, ChainType } from "./types.js";
@@ -14,9 +15,11 @@ import { generateSolanaKeypair, generateEVMKeypair, importSolanaKeypair, importS
 export function defaultServerConfig(): ServerConfig {
   return {
     port: parseInt(process.env.VAULT_PORT ?? "9099", 10),
-    host: process.env.VAULT_HOST ?? "0.0.0.0",
+    host: process.env.VAULT_HOST ?? "127.0.0.1",
     apiToken: process.env.VAULT_API_TOKEN,
-    cors: true,
+    cors: false,
+    allowedOrigins: [],
+    allowRemote: process.env.VAULT_ALLOW_REMOTE === "true",
   };
 }
 
@@ -41,8 +44,10 @@ function getStringBody(body: Record<string, unknown>, key: string): string | und
 /**
  * Create an Express router for the vault API.
  */
-export function createVaultRouter(vault: Vault): express.Router {
+export function createVaultRouter(vault: Vault, apiToken?: string): express.Router {
   const router = express.Router();
+  router.use(authMiddleware(requireToken(apiToken)));
+  router.use((_req, res, next) => { res.setHeader("Cache-Control", "no-store"); next(); });
 
   // ── Health ────────────────────────────────────────────────────────
 
@@ -165,26 +170,6 @@ export function createVaultRouter(vault: Vault): express.Router {
     }
   });
 
-  // Get private key (requires auth)
-  router.get("/wallets/:id/private-key", (req: Request, res: Response) => {
-    try {
-      const id = getStringParam(req, "id");
-      if (!id) {
-        return res.status(400).json({ error: "Missing wallet ID" });
-      }
-      const privateKey = vault.getPrivateKey(id);
-      res.json({
-        privateKey: Buffer.from(privateKey).toString("hex"),
-        id,
-      });
-    } catch (err) {
-      if ((err as Error).message.includes("not found")) {
-        return res.status(404).json({ error: (err as Error).message });
-      }
-      res.status(500).json({ error: (err as Error).message });
-    }
-  });
-
   // Pause wallet
   router.post("/wallets/:id/pause", async (req: Request, res: Response) => {
     try {
@@ -229,16 +214,6 @@ export function createVaultRouter(vault: Vault): express.Router {
 
   // ── Vault Operations ───────────────────────────────────────────────
 
-  // Export vault
-  router.get("/vault/export", async (_req: Request, res: Response) => {
-    try {
-      const data = await vault.exportVault();
-      res.json({ data });
-    } catch (err) {
-      res.status(500).json({ error: (err as Error).message });
-    }
-  });
-
   // Import vault
   router.post("/vault/import", async (req: Request, res: Response) => {
     try {
@@ -257,70 +232,81 @@ export function createVaultRouter(vault: Vault): express.Router {
   return router;
 }
 
-/**
- * Bearer token authentication middleware.
- */
+/** Require a nonempty, high-entropy operator-provisioned token. */
+function requireToken(token?: string): string {
+  if (!token || token.length < 32 || /\s/.test(token)) {
+    throw new Error("VAULT_API_TOKEN must contain at least 32 non-whitespace characters");
+  }
+  return token;
+}
+
 export function authMiddleware(apiToken: string): (req: Request, res: Response, next: NextFunction) => void {
-  return (req: Request, res: Response, next: NextFunction) => {
+  const expected = createHash("sha256").update(requireToken(apiToken)).digest();
+  return (req, res, next) => {
     const auth = req.headers.authorization;
     if (!auth || !auth.startsWith("Bearer ")) {
-      return res.status(401).json({ error: "Missing or invalid Authorization header" });
+      res.status(401).json({ error: "Unauthorized" });
+      return;
     }
-    const token = auth.slice(7);
-    if (token !== apiToken) {
-      return res.status(403).json({ error: "Invalid API token" });
-    }
-    next();
-  };
-}
-
-/**
- * CORS middleware.
- */
-export function corsMiddleware(): (req: Request, res: Response, next: NextFunction) => void {
-  return (req: Request, res: Response, next: NextFunction) => {
-    res.setHeader("Access-Control-Allow-Origin", "*");
-    res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
-    res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
-    if (req.method === "OPTIONS") {
-      return res.sendStatus(204);
+    const supplied = createHash("sha256").update(auth.slice(7)).digest();
+    if (!timingSafeEqual(supplied, expected)) {
+      res.status(403).json({ error: "Unauthorized" });
+      return;
     }
     next();
   };
 }
 
-/**
- * Start the vault HTTP server.
- */
-export async function startServer(vault: Vault, config?: ServerConfig): Promise<express.Application> {
-  const cfg = config ?? defaultServerConfig();
+export function corsMiddleware(origins: readonly string[] = []): (req: Request, res: Response, next: NextFunction) => void {
+  const allowed = new Set(origins);
+  for (const origin of allowed) {
+    const parsed = new URL(origin);
+    if (!["https:", "http:"].includes(parsed.protocol) || parsed.origin !== origin) {
+      throw new Error("CORS requires explicit HTTP(S) origins");
+    }
+  }
+  return (req, res, next) => {
+    const origin = req.headers.origin;
+    if (origin) {
+      res.vary("Origin");
+      if (!allowed.has(origin)) {
+        res.sendStatus(403);
+        return;
+      }
+      res.setHeader("Access-Control-Allow-Origin", origin);
+      res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
+      res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+      if (req.method === "OPTIONS") { res.sendStatus(204); return; }
+    }
+    next();
+  };
+}
+
+export function createVaultApp(vault: Vault, config?: Partial<ServerConfig>): express.Application {
+  const cfg = { ...defaultServerConfig(), ...config };
+  const token = requireToken(cfg.apiToken);
+  if (!["127.0.0.1", "::1"].includes(cfg.host) && cfg.allowRemote !== true) {
+    throw new Error("Remote vault binding requires explicit VAULT_ALLOW_REMOTE=true and a trusted TLS proxy");
+  }
+  if (cfg.cors && !cfg.allowedOrigins?.length) throw new Error("CORS requires an explicit origin allowlist");
   const app = express();
-
-  // Middleware
-  app.use(express.json());
-  
-  if (cfg.cors) {
-    app.use(corsMiddleware());
-  }
-
-  if (cfg.apiToken) {
-    app.use("/api", authMiddleware(cfg.apiToken));
-  }
-
-  // Routes
-  const router = createVaultRouter(vault);
-  app.use("/api", router);
-
-  // Error handler
-  app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
-    console.error("[VAULT] Unhandled error:", err);
+  app.disable("x-powered-by");
+  app.use(corsMiddleware(cfg.cors ? cfg.allowedOrigins : []));
+  app.use("/api", authMiddleware(token), express.json({ limit: "1mb" }), createVaultRouter(vault, token));
+  app.use((_err: Error, _req: Request, res: Response, _next: NextFunction) => {
     res.status(500).json({ error: "Internal server error" });
   });
+  return app;
+}
 
-  return new Promise((resolve) => {
-    app.listen(cfg.port, cfg.host, () => {
-      console.log(`[VAULT] 🚀 Server listening on http://${cfg.host}:${cfg.port}`);
+export async function startServer(vault: Vault, config?: Partial<ServerConfig>): Promise<express.Application> {
+  const cfg = { ...defaultServerConfig(), ...config };
+  const app = createVaultApp(vault, cfg);
+  return new Promise((resolve, reject) => {
+    const server = app.listen(cfg.port, cfg.host, () => {
+      console.log(`[VAULT] Server listening on ${cfg.host}:${cfg.port}`);
       resolve(app);
     });
+    server.once("error", reject);
   });
 }

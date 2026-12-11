@@ -1,97 +1,23 @@
-import { createHash, randomBytes } from 'crypto';
-import type { PrivateInferenceRecord, InferenceRequest } from './types';
+import type { InferenceRequest } from './types';
 
-// ─── Commitment Scheme ────────────────────────────────────────────────────────
-//
-// Privacy model:
-//   prompt_hash = SHA-256(prompt_bytes || salt_bytes)
-//   response_hash = SHA-256(response_bytes)
-//
-// The prompt itself is never stored on-chain.
-// Anyone can VERIFY a known prompt: hash(candidate || salt) == on-chain_hash.
-// Without the salt, brute-forcing the prompt hash is infeasible for long prompts.
-// For short prompts the salt provides rainbow-table resistance.
-
-export function hashPrompt(prompt: string, salt: Buffer): Buffer {
-  return createHash('sha256')
-    .update(Buffer.from(prompt, 'utf8'))
-    .update(salt)
-    .digest();
+/** Local, best-effort minimization; not a comprehensive PII detector. */
+export function sanitizeText(text: string): string {
+  if (typeof text !== 'string') throw new Error('Invalid inference text');
+  return text
+    .replace(/-----BEGIN [^-]*PRIVATE KEY-----[\s\S]*?-----END [^-]*PRIVATE KEY-----/g, '[PRIVATE_KEY]')
+    .replace(/\b(?:Bearer\s+[A-Za-z0-9._~+\/=-]{12,}|(?:sk|pk|rk|api)[-_][A-Za-z0-9_-]{16,})\b/gi, '[CREDENTIAL]')
+    .replace(/\b(?:api[_ -]?key|secret|password|private[_ -]?key|token)\s*[:=]\s*(?:"[^"]*"|'[^']*'|[^\s,;]+)/gi, '[CREDENTIAL]')
+    .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, '[EMAIL]')
+    .replace(/\b\d{3}-\d{2}-\d{4}\b/g, '[NATIONAL_ID]')
+    .replace(/\b0x[a-fA-F0-9]{40,64}\b/g, '[CHAIN_IDENTIFIER]')
+    .replace(/\b[1-9A-HJ-NP-Za-km-z]{32,88}\b/g, '[CHAIN_IDENTIFIER]');
 }
 
-export function hashResponse(response: string): Buffer {
-  return createHash('sha256')
-    .update(Buffer.from(response, 'utf8'))
-    .digest();
-}
-
-export function generateSalt(): Buffer {
-  return randomBytes(32);
-}
-
-export function verifyPromptHash(
-  promptCandidate: string,
-  saltHex: string,
-  expectedHashHex: string,
-): boolean {
-  const salt = Buffer.from(saltHex, 'hex');
-  const computed = hashPrompt(promptCandidate, salt);
-  return computed.toString('hex') === expectedHashHex;
-}
-
-// ─── Record Builder ──────────────────────────────────────────────────────────
-
-export function buildPrivateRecord(
-  inferenceId: string,
-  req: InferenceRequest,
-  response: string,
-  model: string,
-  provider: string,
-  durationMs: number,
-): { record: PrivateInferenceRecord; salt: Buffer } {
-  const salt = generateSalt();
-  const promptHash = hashPrompt(req.prompt, salt);
-  const responseHash = hashResponse(response);
-  const record: PrivateInferenceRecord = {
-    inferenceId,
-    promptHash: promptHash.toString('hex'),
-    promptSalt: salt.toString('hex'),
-    responseHash: responseHash.toString('hex'),
-    timestamp: Math.floor(Date.now() / 1000),
-    model,
-    provider: provider as PrivateInferenceRecord['provider'],
-    durationMs,
+export function sanitizeInferenceRequest(req: InferenceRequest): InferenceRequest {
+  return {
+    ...req,
+    prompt: sanitizeText(req.prompt),
+    ...(req.systemPrompt === undefined ? {} : { systemPrompt: sanitizeText(req.systemPrompt) }),
+    metadata: undefined,
   };
-  return { record, salt };
-}
-
-// ─── Serialization for Solana attestation data ───────────────────────────────
-//
-// Schema: [String, Pubkey, ProofHash, ProofHash, U64, Bool]
-// Encoding: SAS little-endian format
-
-export function serializeInferenceAttestation(
-  inferenceId: string,
-  modelPubkeyBytes: Uint8Array,
-  promptHashBytes: Uint8Array,
-  responseHashBytes: Uint8Array,
-  timestampSecs: bigint,
-  isVerified: boolean,
-): Buffer {
-  const idBytes = Buffer.from(inferenceId, 'utf8');
-  const idLen = Buffer.allocUnsafe(4);
-  idLen.writeUInt32LE(idBytes.length, 0);
-
-  const tsBytes = Buffer.allocUnsafe(8);
-  tsBytes.writeBigUInt64LE(timestampSecs, 0);
-
-  return Buffer.concat([
-    idLen,
-    idBytes,
-    Buffer.from(modelPubkeyBytes),
-    Buffer.from(promptHashBytes),
-    Buffer.from(responseHashBytes),
-    tsBytes,
-    Buffer.from([isVerified ? 1 : 0]),
-  ]);
 }

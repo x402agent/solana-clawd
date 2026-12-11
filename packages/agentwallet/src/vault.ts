@@ -3,26 +3,30 @@
  * Encrypted wallet storage with AES-256-GCM
  */
 
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile, rename, unlink } from "node:fs/promises";
+import { randomBytes } from "node:crypto";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import type { WalletEntry, WalletInfo, VaultConfig, VaultEnvelope, ChainType } from "./types.js";
 import { deriveKey, encrypt, decrypt, generateId, toHex, fromHex } from "./crypto.js";
 
-const VAULT_VERSION = 1;
+const VAULT_VERSION = 2;
+
+function envelopeSalt(envelope: VaultEnvelope): Buffer {
+  if (envelope.version !== VAULT_VERSION || typeof envelope.salt !== "string" || !/^[a-f0-9]{64}$/i.test(envelope.salt)) {
+    throw new Error("Unsupported vault format; preserve the original and perform a reviewed offline migration");
+  }
+  return fromHex(envelope.salt);
+}
 
 /**
  * Default vault configuration from environment variables.
  */
 export function defaultVaultConfig(): VaultConfig {
   const home = homedir();
-  let passphrase = process.env.VAULT_PASSPHRASE;
-  if (!passphrase) {
-    passphrase = process.env.SOLANA_PRIVATE_KEY; // fallback derivation seed
-  }
-  if (!passphrase) {
-    passphrase = "agentwallet-vault-default";
-    console.warn("[VAULT] ⚠️  Using default passphrase. Set VAULT_PASSPHRASE for production.");
+  const passphrase = process.env.VAULT_PASSPHRASE;
+  if (!passphrase || passphrase.length < 16) {
+    throw new Error("Set an independent high-entropy VAULT_PASSPHRASE (minimum 16 characters)");
   }
   return {
     storePath: join(home, ".agentwallet", "vault"),
@@ -36,11 +40,13 @@ export function defaultVaultConfig(): VaultConfig {
 export class Vault {
   private wallets: Map<string, WalletEntry> = new Map();
   private masterKey: Buffer;
+  private salt: Buffer;
   private storePath: string;
   private initialized: boolean = false;
 
-  private constructor(config: VaultConfig) {
-    this.masterKey = deriveKey(config.passphrase);
+  private constructor(config: VaultConfig, salt: Buffer) {
+    this.salt = salt;
+    this.masterKey = deriveKey(config.passphrase, salt);
     this.storePath = config.storePath;
   }
 
@@ -51,8 +57,15 @@ export class Vault {
     const cfg = config ?? defaultVaultConfig();
     await mkdir(cfg.storePath, { recursive: true, mode: 0o700 });
 
-    const vault = new Vault(cfg);
-    await vault.load();
+    let envelope: VaultEnvelope | undefined;
+    try {
+      envelope = JSON.parse(await readFile(join(cfg.storePath, "wallets.enc.json"), "utf-8"));
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== "ENOENT") throw err;
+    }
+    const vault = new Vault(cfg, envelope ? envelopeSalt(envelope) : randomBytes(32));
+    if (envelope) vault.loadEnvelope(envelope);
+    else await vault.save(true);
     vault.initialized = true;
 
     console.log(`[VAULT] 🔐 Vault initialized (${vault.wallets.size} wallets) at ${cfg.storePath}`);
@@ -171,6 +184,7 @@ export class Vault {
       data: toHex(ciphertext),
       nonce: toHex(nonce),
       version: VAULT_VERSION,
+      salt: toHex(this.salt),
     };
     
     return JSON.stringify(envelope, null, 2);
@@ -182,8 +196,8 @@ export class Vault {
   async importVault(encryptedData: string): Promise<number> {
     const envelope: VaultEnvelope = JSON.parse(encryptedData);
     
-    if (envelope.version !== VAULT_VERSION) {
-      throw new Error(`Unsupported vault version: ${envelope.version}`);
+    if (!envelopeSalt(envelope).equals(this.salt)) {
+      throw new Error("Backup belongs to a different vault; restore its original envelope offline");
     }
 
     const ciphertext = fromHex(envelope.data);
@@ -210,7 +224,7 @@ export class Vault {
     return join(this.storePath, "wallets.enc.json");
   }
 
-  private async save(): Promise<void> {
+  private async save(initial = false): Promise<void> {
     const data = JSON.stringify(Object.fromEntries(this.wallets), null, 2);
     const { ciphertext, nonce } = encrypt(Buffer.from(data), this.masterKey);
 
@@ -218,31 +232,29 @@ export class Vault {
       data: toHex(ciphertext),
       nonce: toHex(nonce),
       version: VAULT_VERSION,
+      salt: toHex(this.salt),
     };
 
-    await writeFile(this.vaultFile, JSON.stringify(envelope, null, 2), { mode: 0o600 });
+    const serialized = JSON.stringify(envelope, null, 2);
+    if (initial) {
+      await writeFile(this.vaultFile, serialized, { mode: 0o600, flag: "wx" });
+      return;
+    }
+    const temporary = this.vaultFile + "." + generateId(12) + ".tmp";
+    try {
+      await writeFile(temporary, serialized, { mode: 0o600, flag: "wx" });
+      await rename(temporary, this.vaultFile);
+    } finally {
+      await unlink(temporary).catch(() => {});
+    }
   }
 
-  private async load(): Promise<void> {
-    try {
-      const raw = await readFile(this.vaultFile, "utf-8");
-      const envelope: VaultEnvelope = JSON.parse(raw);
-
-      if (envelope.version !== VAULT_VERSION) {
-        console.warn(`[VAULT] ⚠️  Vault version mismatch: ${envelope.version} != ${VAULT_VERSION}`);
-      }
-
-      const ciphertext = fromHex(envelope.data);
-      const nonce = fromHex(envelope.nonce);
-      const plaintext = decrypt(ciphertext, nonce, this.masterKey);
-
-      const wallets: Record<string, WalletEntry> = JSON.parse(plaintext.toString("utf-8"));
-      this.wallets = new Map(Object.entries(wallets));
-    } catch (err) {
-      if ((err as NodeJS.ErrnoException).code !== "ENOENT") {
-        console.warn(`[VAULT] ⚠️  No existing vault data: ${(err as Error).message}`);
-      }
-    }
+  private loadEnvelope(envelope: VaultEnvelope): void {
+    if (!envelopeSalt(envelope).equals(this.salt)) throw new Error("Vault salt mismatch");
+    const plaintext = decrypt(fromHex(envelope.data), fromHex(envelope.nonce), this.masterKey);
+    const wallets: Record<string, WalletEntry> = JSON.parse(plaintext.toString("utf-8"));
+    if (!wallets || typeof wallets !== "object" || Array.isArray(wallets)) throw new Error("Invalid vault data");
+    this.wallets = new Map(Object.entries(wallets));
   }
 
   private toWalletInfo(entry: WalletEntry): WalletInfo {
