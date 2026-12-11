@@ -98,61 +98,7 @@ crons = ["*/5 * * * *"]
    * Deploy to Cloudflare Workers using wrangler.
    */
   async deploy(): Promise<SandboxInstance> {
-    const workerName = this.config.workerName ?? "agentwallet-vault";
-    const tempDir = join(homedir(), ".agentwallet", "deploy", workerName);
-
-    try {
-      // Create deployment directory
-      await mkdir(tempDir, { recursive: true });
-
-      // Write worker source
-      await writeFile(join(tempDir, "src", "worker.js"), this.generateWorkerCode());
-      await writeFile(join(tempDir, "wrangler.toml"), this.generateWranglerToml());
-
-      // Run wrangler deploy
-      const { exec } = await import("node:child_process");
-      const { promisify } = await import("node:util");
-      const execAsync = promisify(exec);
-
-      // Set secrets
-      if (this.config.vaultPassphrase) {
-        await execAsync(
-          `echo "${this.config.vaultPassphrase}" | wrangler secret put VAULT_PASSPHRASE`,
-          { cwd: tempDir, env: { ...process.env, CLOUDFLARE_API_TOKEN: this.config.apiToken } }
-        );
-      }
-
-      // Deploy
-      const { stdout } = await execAsync("npx wrangler deploy", {
-        cwd: tempDir,
-        env: {
-          ...process.env,
-          CLOUDFLARE_API_TOKEN: this.config.apiToken,
-          CLOUDFLARE_ACCOUNT_ID: this.config.accountId,
-        },
-      });
-
-      // Parse worker URL from output
-      const urlMatch = stdout.match(/https:\/\/[^\s]+\.workers\.dev/);
-      const workerUrl = urlMatch?.[0] ?? `https://${workerName}.${this.config.accountId}.workers.dev`;
-
-      console.log(`[Cloudflare] 🚀 Worker deployed: ${workerUrl}`);
-
-      return {
-        provider: "cloudflare",
-        id: workerName,
-        url: workerUrl,
-        status: "deployed",
-        createdAt: new Date().toISOString(),
-        metadata: {
-          accountId: this.config.accountId,
-          workerName,
-        },
-      };
-    } catch (err) {
-      console.error("[Cloudflare] Deployment failed:", err);
-      throw new Error(`Cloudflare deployment failed: ${(err as Error).message}`);
-    }
+    throw new Error("Remote vault deployment disabled pending authenticated transport validation");
   }
 
   /**

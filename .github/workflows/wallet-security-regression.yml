@@ -1,0 +1,37 @@
+name: Wallet security regression
+on:
+  pull_request:
+    paths:
+      - 'packages/agentwallet/**'
+      - '.github/workflows/wallet-security-regression.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  migration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - run: node --test packages/agentwallet/scripts/migrate-v1.test.mjs
+  wallet-package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: packages/agentwallet
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - run: npm ci --workspaces=false --ignore-scripts
+      - run: npm --workspaces=false run build
+      - run: npm --workspaces=false test

@@ -41,12 +41,14 @@ export interface VaultConfig {
 export interface ServerConfig {
   /** Port to listen on (default: 9099) */
   port: number;
-  /** Hostname to bind (default: "0.0.0.0") */
+  /** Hostname to bind (default: "127.0.0.1") */
   host: string;
-  /** API bearer token for authentication (optional) */
+  /** API bearer token for authentication (required at runtime) */
   apiToken?: string;
-  /** Enable CORS (default: true) */
+  /** Enable explicit CORS allowlist (default: false) */
   cors: boolean;
+  allowedOrigins?: string[];
+  allowRemote?: boolean;
 }
 
 /** E2B sandbox deployment configuration */
@@ -103,4 +105,5 @@ export interface VaultEnvelope {
   data: string; // hex-encoded AES-256-GCM ciphertext
   nonce: string; // hex-encoded nonce
   version: number;
+  salt?: string; // required for v2; absent in legacy v1
 }

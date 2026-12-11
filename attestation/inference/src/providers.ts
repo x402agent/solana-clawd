@@ -1,4 +1,5 @@
 import type { InferenceRequest, InferenceResponse, ModelProvider } from './types';
+import { sanitizeInferenceRequest } from './privacy';
 
 // ─── Provider Adapter Interface ───────────────────────────────────────────────
 
@@ -154,7 +155,7 @@ export class ProviderRegistry {
   async complete(req: InferenceRequest, provider?: ModelProvider): Promise<InferenceResponse> {
     const target = provider ?? req.provider ?? 'claude';
     const adapter = this.resolve(target);
-    return adapter.complete(req);
+    return adapter.complete(sanitizeInferenceRequest(req));
   }
 }
 

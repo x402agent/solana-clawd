@@ -3,18 +3,20 @@
  * Uses Node.js built-in crypto for encryption/decryption.
  */
 
-import { createCipheriv, createDecipheriv, randomBytes, createHash } from "node:crypto";
+import { createCipheriv, createDecipheriv, randomBytes, scryptSync } from "node:crypto";
 
 const AES_KEY_LENGTH = 32; // 256 bits
 const GCM_NONCE_LENGTH = 12; // 96 bits (recommended for AES-GCM)
 const GCM_TAG_LENGTH = 16; // 128 bits
 
 /**
- * Derive a 32-byte AES key from a passphrase using SHA-256.
- * For production use, consider using PBKDF2/scrypt/argon2 instead.
+ * Derive a 32-byte AES key from an explicit per-vault random salt.
+ * Version 2 fixes the scrypt parameters so untrusted files cannot set resource costs.
  */
-export function deriveKey(passphrase: string): Buffer {
-  return createHash("sha256").update(passphrase).digest();
+export function deriveKey(passphrase: string, salt: Uint8Array): Buffer {
+  if (!passphrase || passphrase.length < 16) throw new Error("VAULT_PASSPHRASE must contain at least 16 characters");
+  if (salt.length !== 32) throw new Error("Vault salt must be 32 bytes");
+  return scryptSync(passphrase, salt, AES_KEY_LENGTH, { N: 131072, r: 8, p: 1, maxmem: 256 * 1024 * 1024 });
 }
 
 /**

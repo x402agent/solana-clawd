@@ -24,57 +24,7 @@ export class E2BDeployer {
    * Returns the sandbox instance with connection URL.
    */
   async deploy(): Promise<SandboxInstance> {
-    try {
-      // Dynamic import for optional dependency
-      const { Sandbox } = await import("e2b");
-
-      // E2B API: Sandbox.create(template, opts)
-      const template = this.config.templateId ?? "base";
-      const sandbox = await Sandbox.create(template, {
-        apiKey: this.config.apiKey,
-        timeoutMs: (this.config.timeout ?? 300) * 1000,
-      });
-
-      // Set environment variables using process
-      const envVars: Record<string, string> = {
-        ...this.config.envVars,
-      };
-      
-      if (this.config.vaultPassphrase) {
-        envVars.VAULT_PASSPHRASE = this.config.vaultPassphrase;
-      }
-
-      // Install dependencies and start server
-      const port = this.config.port ?? 9099;
-      
-      // Run commands in sandbox
-      const envString = Object.entries(envVars)
-        .map(([k, v]) => `${k}="${v}"`)
-        .join(" ");
-      
-      await sandbox.commands.run(`npm install -g @agentwallet/core`);
-      await sandbox.commands.run(`${envString} VAULT_PORT=${port} agentwallet serve &`);
-
-      // Get the sandbox URL
-      const sandboxUrl = `https://${sandbox.sandboxId}-${port}.e2b.dev`;
-
-      console.log(`[E2B] 🚀 Sandbox deployed: ${sandboxUrl}`);
-
-      return {
-        provider: "e2b",
-        id: sandbox.sandboxId,
-        url: sandboxUrl,
-        status: "running",
-        createdAt: new Date().toISOString(),
-        metadata: {
-          port,
-          timeout: this.config.timeout,
-        },
-      };
-    } catch (err) {
-      console.error("[E2B] Deployment failed:", err);
-      throw new Error(`E2B deployment failed: ${(err as Error).message}`);
-    }
+    throw new Error("Remote vault deployment disabled pending authenticated transport validation");
   }
 
   /**

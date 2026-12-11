@@ -58,7 +58,7 @@ export const getPluginErrorStatus = (errorType: IPluginErrorType | string) => {
       return 422;
   }
 
-  if (typeof errorType === 'number') return errorType;
+  if (typeof errorType === 'number' && Number.isInteger(errorType) && errorType >= 400 && errorType <= 599) return errorType;
 
   return 500;
 };
@@ -82,9 +82,16 @@ export const createErrorResponse = (
   const statusCode = getPluginErrorStatus(errorType);
 
   // 构造错误响应数据
-  const data: ErrorResponse = { body, errorType };
+  // Arbitrary exceptions and caller-provided details are not public response data.
+  void body;
+  const publicType = Object.values(PluginErrorType).includes(errorType as IPluginErrorType)
+    ? errorType : PluginErrorType.InternalServerError;
+  const data: ErrorResponse = {
+    body: { message: statusCode >= 500 ? "Internal server error" : "Request could not be completed" },
+    errorType: publicType,
+  };
 
   // 创建并返回错误响应对象
-  return new Response(JSON.stringify(data), { status: statusCode });
+  return new Response(JSON.stringify(data), { status: statusCode, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
 };
 

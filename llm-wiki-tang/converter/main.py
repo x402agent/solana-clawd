@@ -1,4 +1,6 @@
 import os
+import hmac
+import re
 import asyncio
 import logging
 import subprocess
@@ -18,7 +20,7 @@ app = FastAPI(title="Clawd Vault Converter")
 ALLOWED_EXTENSIONS = {"pptx", "ppt", "docx", "doc"}
 CONVERT_TIMEOUT = 120
 CONVERTER_SECRET = os.environ.get("CONVERTER_SECRET", "")
-S3_HOST_SUFFIX = ".amazonaws.com"
+S3_ORIGIN = os.environ.get("CONVERTER_S3_ORIGIN", "")
 
 
 class ConvertRequest(BaseModel):
@@ -27,10 +29,32 @@ class ConvertRequest(BaseModel):
     source_ext: str
 
 
-def _validate_s3_url(url: str) -> None:
-    parsed = urlparse(url)
-    if not parsed.hostname or not parsed.hostname.endswith(S3_HOST_SUFFIX):
-        raise HTTPException(400, "URLs must point to S3")
+def _trusted_storage_url(url: str) -> httpx.URL:
+    # The operator supplies a dedicated AWS S3 bucket endpoint, not a request parameter.
+    try:
+        origin = urlparse(S3_ORIGIN)
+        if (
+            origin.scheme != "https" or not origin.hostname
+            or origin.netloc != origin.hostname
+            or origin.path not in ("", "/") or origin.query or origin.fragment
+            or not re.fullmatch(r"[a-z0-9][a-z0-9.-]*\.s3(?:[.-][a-z0-9-]+)?\.amazonaws\.com", origin.hostname)
+        ):
+            raise ValueError("Invalid storage configuration")
+        trusted = httpx.URL(S3_ORIGIN)
+    except (ValueError, httpx.InvalidURL):
+        raise HTTPException(503, "Storage destination not configured") from None
+    try:
+        if any(ord(ch) < 33 or ord(ch) == 127 for ch in url) or "\\" in url:
+            raise ValueError("Invalid URL")
+        supplied = httpx.URL(url)
+        if (supplied.scheme != "https" or supplied.host != trusted.host
+            or supplied.port not in (None, 443) or supplied.userinfo
+            or supplied.fragment or not supplied.path.startswith("/")):
+            raise ValueError("Invalid URL")
+        # Keep the scheme, authority and port of the operator-controlled URL.
+        return trusted.copy_with(raw_path=supplied.raw_path)
+    except (ValueError, httpx.InvalidURL):
+        raise HTTPException(400, "Invalid storage URL") from None
 
 
 @app.get("/health")
@@ -43,22 +67,24 @@ async def convert(
     req: ConvertRequest,
     authorization: str = Header(default=""),
 ):
-    if CONVERTER_SECRET:
-        expected = f"Bearer {CONVERTER_SECRET}"
-        if authorization != expected:
-            raise HTTPException(401, "Unauthorized")
+    if not CONVERTER_SECRET:
+        raise HTTPException(503, "Converter authentication not configured")
+    expected = f"Bearer {CONVERTER_SECRET}"
+    if not hmac.compare_digest(authorization.encode("utf-8"), expected.encode("utf-8")):
+        raise HTTPException(401, "Unauthorized")
 
     if req.source_ext not in ALLOWED_EXTENSIONS:
         raise HTTPException(400, f"Unsupported extension: {req.source_ext}")
 
-    _validate_s3_url(req.source_url)
-    _validate_s3_url(req.result_url)
+    source_url = _trusted_storage_url(req.source_url)
+    result_url = _trusted_storage_url(req.result_url)
 
+    os.makedirs("/tmp/conversions", mode=0o700, exist_ok=True)
     with tempfile.TemporaryDirectory(dir="/tmp/conversions") as tmpdir:
         source_path = Path(tmpdir) / f"source.{req.source_ext}"
 
-        async with httpx.AsyncClient(timeout=httpx.Timeout(60.0, connect=10.0)) as client:
-            resp = await client.get(req.source_url)
+        async with httpx.AsyncClient(timeout=httpx.Timeout(60.0, connect=10.0), follow_redirects=False, trust_env=False) as client:
+            resp = await client.get(source_url)
             resp.raise_for_status()
             await asyncio.to_thread(source_path.write_bytes, resp.content)
 
@@ -82,9 +108,9 @@ async def convert(
 
         pdf_bytes = await asyncio.to_thread(pdf_path.read_bytes)
 
-        async with httpx.AsyncClient(timeout=httpx.Timeout(60.0, connect=10.0)) as client:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(60.0, connect=10.0), follow_redirects=False, trust_env=False) as client:
             resp = await client.put(
-                req.result_url,
+                result_url,
                 content=pdf_bytes,
                 headers={"Content-Type": "application/pdf"},
             )

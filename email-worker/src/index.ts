@@ -76,17 +76,6 @@ async function readEmailBody(message: ForwardableEmailMessage): Promise<string> 
   return raw.slice(0, 2000);
 }
 
-/** Strip HTML tags for plaintext extraction */
-function stripHtml(html: string): string {
-  return html
-    .replace(/<style[\s\S]*?<\/style>/gi, "")
-    .replace(/<script[\s\S]*?<\/script>/gi, "")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
 // ── Build MIME message without external deps ────────────────────────────
 
 function buildMimeReply(
@@ -320,10 +309,13 @@ export default {
     // ── Auto-reply via Claude ─────────────────────────────────────────
     let autoReplied = false;
 
-    if (!skipAutoReply && env.ANTHROPIC_API_KEY) {
+    const mediaType = (message.headers.get("content-type") ?? "text/plain").split(";", 1)[0].trim().toLowerCase();
+    const encoding = (message.headers.get("content-transfer-encoding") ?? "7bit").trim().toLowerCase();
+    if (!skipAutoReply && env.ANTHROPIC_API_KEY && mediaType === "text/plain" && ["7bit", "8bit"].includes(encoding)) {
       try {
         const bodyRaw = await readEmailBody(message);
-        const bodyText = stripHtml(bodyRaw);
+        // Only plain-text messages reach the model; HTML and multipart mail are forwarded only.
+        const bodyText = bodyRaw.trim();
 
         const replyText = await generateAutoReply(env, from, subject, bodyText);
         await sendReplyEmail(env, from, subject, messageId, replyText);
