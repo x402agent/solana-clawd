@@ -1,17 +1,156 @@
+<!-- CLAWD — sovereign Solana-native agent runtime and proof-carrying execution research -->
+<div align="center">
+
+```text
+ ██████╗██╗      █████╗ ██╗    ██╗██████╗
+██╔════╝██║     ██╔══██╗██║    ██║██╔══██╗
+██║     ██║     ███████║██║ █╗ ██║██║  ██║
+██║     ██║     ██╔══██║██║███╗██║██║  ██║
+╚██████╗███████╗██║  ██║╚███╔███╔╝██████╔╝
+ ╚═════╝╚══════╝╚═╝  ╚═╝ ╚══╝╚══╝ ╚═════╝
+```
+
+# CLAWD
+
+**Sovereign AI · Solana · Lean 4 · x402**
+
+**SENSE → THINK → PROVE → AUTHORIZE → EXECUTE → ATTEST → LEARN**
+
+*The shell molts. The laws do not.*
+
+[![Solana](https://img.shields.io/badge/Solana-native-9945FF?style=flat-square&logo=solana)](https://solana.com)
+[![Lean](https://img.shields.io/badge/Lean_4-proof--carrying_research-14F195?style=flat-square)](https://github.com/Solizardking/lean-svm)
+[![Skill Hub](https://img.shields.io/badge/Skill_Hub-688_catalog_entries-9945FF?style=flat-square)](https://github.com/Solizardking/skillhub-main)
+[![SolanaOS](https://img.shields.io/badge/SolanaOS-Lean_migration-14F195?style=flat-square)](https://github.com/x402agent/SolanaOS)
+
+[This repository](https://github.com/x402agent/solana-clawd) · [Solana Clawd](https://solanaclawd.com) · [x402](https://x402.wtf) · [SolanaOS](https://solanaos.net) · [GitHub ecosystem](https://github.com/Solizardking)
+
+**$CLAWD (Solana token):** `8cHzQHUS2s2h8TzCmfqPKYiM4dSt4roa3n7MyRLApump`
+
+</div>
+
+---
+
+## Latest — December 11, 2026
+
+Source documentation and recent commits reviewed on December 11. These are repository-reported results, not a new independent audit or uptime check.
+
+| Update | Evidence and scope |
+| --- | --- |
+| **x402agent/solana-clawd** | [Merged PR #162](https://github.com/x402agent/solana-clawd/pull/162) is the latest observed upstream merge on December 11. This README preserves that repository's existing workspace, SDK, runtime and integration guides. |
+| **SolanaOS native Lean migration** | [Merged PR #91](https://github.com/x402agent/SolanaOS/pull/91) and [#90](https://github.com/x402agent/SolanaOS/pull/90): Lean routing, 52 built-in definitions, state and tool policies, Percolator risk models and native control API; Go and web/native interfaces remain active. |
+| **Independent skill-policy worker** | [SolanaOS PR #5](https://github.com/x402agent/SolanaOS/pull/5) adds a fixed-input verification worker for nine candidate skill-policy theorems. Hosted execution and independent proof results are not established here. |
+| **CLAWD wallet security (companion repository)** | [PR #76](https://github.com/Solizardking/solana-clawd/pull/76), [#75](https://github.com/Solizardking/solana-clawd/pull/75), [#74](https://github.com/Solizardking/solana-clawd/pull/74): merged wallet hardening, offline vault migration, regression CI, lockfiles and Lean evidence gates. Merge status does not establish production safety. |
+| **LEAN Witness (companion repository)** | [Stage 0](https://github.com/Solizardking/solana-clawd/blob/main/docs/LEAN_WITNESS.md): offline action commitments and non-authorizing receipts for paper trading and sandbox coding. |
+| **LEAN on-chain registry (companion repository)** | [Stage 1](https://github.com/Solizardking/solana-clawd/blob/main/docs/LEAN_ONCHAIN.md): isolated registry candidate for signer-attributed commitments; not a deployed proof verifier or execution authorization gate. |
+| **Skill Hub** | [688 documented installable skills](https://github.com/Solizardking/skillhub-main) across 10 categories, distinct from the CLAWD local catalog. Hashing and Merkle commitments are not formal proofs. |
+| **Post-quantum research** | [clawd-pq](https://github.com/Solizardking/solana-os-pq) documents registry deployments on Clawd Chain and Solana devnet, shared conformance vectors and a Lean model. Key commitments are not on-chain PQ signature verification. |
+
+## SolanaOS — The Solana Computer
+
+The [x402agent/SolanaOS README](https://github.com/x402agent/SolanaOS/blob/main/README.md) is the companion reference for traders, operators and builders. The [Solizardking repository](https://github.com/Solizardking/SolanaOS) is separate.
+
+| Surface | Scope |
+| --- | --- |
+| Local-first runtime | Go daemon, native Lean migration, command routing, local agent memory and staged intents |
+| Control plane | Native Lean HTTP API, chat, threads and provider adapters; migration is incomplete |
+| Mobile and hardware | Solana Seeker workflows, mobile dashboard and hardware-aware operator tools |
+| Agent experience | Telegram controls, voice, research, wallet interfaces, skills, Souls, Nanohub and automation |
+| Verification | Lean 4.15 core ports and Lean 4.36 services, risk models, regression checks, proof audit harnesses and read-only integration preview |
+
+**Links:** [SolanaOS](https://solanaos.net) · [Seeker Hub](https://seeker.solanaos.net) · [Souls](https://souls.solanaos.net) · [Skills](https://seeker.solanaos.net/skills) · [Lean setup](https://github.com/x402agent/SolanaOS/tree/main/lean) · [LEAN preview](https://github.com/x402agent/SolanaOS/tree/main/integrations/lean-preview).
+
+In a SolanaOS checkout with documented prerequisites:
+
+```bash
+python3 lean/smoke.py
+```
+
+The SolanaOS README describes 512 Go/Lean routing vectors, 713 Rust/Lean Percolator vectors and 20,000 Go/Rust/Lean risk-gate vectors. These reported suites cover their stated models, not every runtime action. Upstream compiler checks are separate. No new run is claimed here.
+
+## CLAWD — Proof-carrying ecosystem
+
+The intended architecture connects agents, skills, tools, models, MCP servers and consequential actions to explicit specifications, pinned artifacts and independently checked evidence. CLAWD AXIOM, CLAWD Lean Prover, Son of Anton and HADES are research/integration surfaces; hosted availability and end-to-end integration are not established here.
+
+```text
+ Agent / Skill / MCP / Model / Action
+                 |
+          Typed intent + policy
+                 |
+           Lean obligations
+                 |
+       CLAWD Prover (primary)
+                 |
+      Independent kernel check
+                 |
+     Exact action authorization
+                 |
+       Isolated execution gate
+                 |
+        LEAN Witness receipt
+                 |
+     Solana evidence + finality
+```
+
+Local proof generation and independent checking first; external proof services require explicit disclosure and cost approval. Unsupported or unverified consequential actions deny. Paper trading and sandbox coding remain the initial scope. An on-chain commitment is not itself an on-chain Lean proof.
+
+### Public repository index
+
+Recently updated public repositories in the [Solizardking account](https://github.com/Solizardking), including upstream-derived research references. Private repositories are intentionally excluded.
+
+| Repository | Role / documented scope |
+| --- | --- |
+| [solana-clawd](https://github.com/Solizardking/solana-clawd) | Core agent runtime, coding CLI and gateway. |
+| [SolanaOS](https://github.com/Solizardking/SolanaOS) | Local-first computer and partial Lean migration. |
+| [skillhub-main](https://github.com/Solizardking/skillhub-main) | Skill catalog and content commitment workflows. |
+| [OpenClawd-agent-kit](https://github.com/Solizardking/OpenClawd-agent-kit) | Rust agent kit, typed tools and Lean invariant models. |
+| [lean-solana-client](https://github.com/Solizardking/lean-solana-client) | Experimental Lean client; local TPU, gossip and shred evidence. Not a production validator. |
+| [lean-directory](https://github.com/Solizardking/lean-directory) | Independent upstream directory of Lean tools and verification reports. |
+| [lean-svm](https://github.com/Solizardking/lean-svm) | Lean-to-sBPF research compiler; educational and unaudited. |
+| [lean-solana-kit](https://github.com/Solizardking/lean-solana-kit) | Program scaffolding, proof, build and LiteSVM tooling. |
+| [Lean-Chain](https://github.com/Solizardking/Lean-Chain) | Experimental proof-guided learning journal; not a live blockchain. |
+| [clawd-clean-room](https://github.com/Solizardking/clawd-clean-room) | Spec-only clean-room implementation and evidence protocol. |
+| [solana-verifiable-build](https://github.com/Solizardking/solana-verifiable-build) | Reproducible builds and deployed bytecode comparison. |
+| [clawd-chain-sdk](https://github.com/Solizardking/clawd-chain-sdk) | Experimental Rust SDK for the separate Clawd Chain test network. |
+| [clawd-chain-wallet](https://github.com/Solizardking/clawd-chain-wallet) | Local-custody test-network browser wallet; not a Solana mainnet wallet. |
+| [solana-os-pq](https://github.com/Solizardking/solana-os-pq) | PQ registry, signature encoding and Lean model; experimental, unaudited. |
+| [pqai](https://github.com/Solizardking/pqai) | Research into post-quantum authorization and migration policies. |
+| [bunker-mode](https://github.com/Solizardking/bunker-mode) | Unaudited cold-storage policy prototype; local and LiteSVM testing only. |
+| [solana-protocol-spec](https://github.com/Solizardking/solana-protocol-spec) | Community draft specification, not an official Foundation standard. |
+| [SolanaRobotics](https://github.com/Solizardking/SolanaRobotics) | Solana robotics research and developer tooling. |
+| [monte](https://github.com/Solizardking/monte) | Upstream-derived market microstructure and simulation research. |
+| [orchard](https://github.com/Solizardking/orchard) | Upstream-derived Zcash Orchard cryptography. |
+| [lobster](https://github.com/Solizardking/lobster) | Upstream-derived Zebra/Zcash research reference. |
+| [sbpf](https://github.com/Solizardking/sbpf) | Upstream-derived sBPF assembly development tooling. |
+| [seed-vault-sdk](https://github.com/Solizardking/seed-vault-sdk) | Upstream Solana Mobile Seed Vault SDK reference. |
+| [PQSB](https://github.com/Solizardking/PQSB) | Upstream-derived practical quantum-safe Bitcoin research. |
+| [Clownflare](https://github.com/Solizardking/Clownflare) | Separate infrastructure experiment; not a CLAWD runtime dependency. |
+
+Upstream projects retain their respective authorship and licenses. Inclusion does not imply ownership of upstream work or production integration.
+
+### Verification status vocabulary
+
+| Status | Required evidence |
+| --- | --- |
+| Cataloged | Versioned manifest and content digest |
+| Modeled | Explicit Lean specification and stated assumptions |
+| Kernel-checked | Exact theorem and dependency closure independently checked with an axiom audit |
+| Runtime-bound | Evidence that executable enforcement matches the checked model |
+| Attested | Signed receipt bound to the exact artifact and verified chain finality |
+| On-chain verified | A deployed program actually checks the relevant proof or verified authorization condition |
+
+The proposed skill package includes `SKILL.md`, `SPEC.md`, `Policy.lean`, `Proofs.lean`, a versioned manifest and verification/attestation records. A natural-language skill is not automatically safe merely because its text is hashed or a related model is proved.
+
+---
+
+## Runtime and workspace guide
+
 > **Local workspace:** Start with [the integration guide](docs/WORKSPACE.md). Use Node 22,
 > `npm run setup`, then `npm run stack`. Run `npm run workspace -- list` for all
 > components and `npm run smoke:readme` for local integration verification.
 > Optional runtimes, upstream trees and chain programs have separate prerequisites.
 
 <div align="center">
-
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:05060d,12:1a0a2e,28:9945FF,50:14F195,72:FF5F1F,88:FFD166,100:05060d&height=300&section=header&text=CLAWD&fontSize=90&fontColor=ffffff&animation=twinkling&fontAlignY=42&desc=The%20Verifiable%20Agentic%20Harness&descAlignY=64&descSize=22" alt="CLAWD — The Verifiable Agentic Harness" />
-
-<br/>
-
-<img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=900&size=22&duration=2000&pause=500&color=14F195&center=true&vCenter=true&width=900&lines=Claude+thinks.+Clawd+proves.;intent+%E2%86%92+route+%E2%86%92+simulate+%E2%86%92+verify+%E2%86%92+execute+%E2%86%92+attest+%E2%86%92+settle;Every+action+deserves+a+receipt.;The+shell+molts.+The+laws+do+not." alt="CLAWD tagline" />
-
-<br/>
 
 [![GitHub](https://img.shields.io/badge/GitHub-x402agent%2Fsolana--clawd-111827?style=for-the-badge&logo=github)](https://github.com/x402agent/solana-clawd)
 [![npm](https://img.shields.io/badge/npm-solana--clawd-CB3837?style=for-the-badge&logo=npm)](https://www.npmjs.com/package/solana-clawd)
