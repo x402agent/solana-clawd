@@ -24,3 +24,6 @@ Configure private object storage and the necessary read/write permissions for do
 
 ## Ecosystem direction (not shipped by this checklist)
 Keep Vault a research and evidence layer, not a signing or trading service. Add a versioned source/claim/evidence schema and read-only adapters for AXIOM, HADES and LEAN Trading. Treat imported content as untrusted data; require explicit approval for publishing shared knowledge and never treat a wiki page as execution authority. On-chain commitments should contain only approved digests and public metadata, never private research or wallet credentials. A digest attests to bytes, not truth or formal correctness.
+
+### Railway object storage
+For the API and MCP services, reference the provisioned bucket variables rather than copying credentials. Map AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_REGION, S3_BUCKET and S3_ENDPOINT_URL to vault-documents ACCESS_KEY_ID, SECRET_ACCESS_KEY, REGION, BUCKET and ENDPOINT respectively. Set S3_ADDRESSING_STYLE to the actual bucket URL style (path or virtual). Keep the endpoint empty for AWS S3. Validate browser access to presigned URLs and permitted origins before exposing document uploads.

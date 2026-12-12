@@ -3,6 +3,7 @@ import logging
 from fnmatch import fnmatch
 
 import aioboto3
+from botocore.config import Config
 from mcp.server.fastmcp import Context
 from mcp.server.auth.middleware.auth_context import get_access_token
 
@@ -79,7 +80,10 @@ async def load_s3_bytes(key: str) -> bytes | None:
     if not session:
         return None
     try:
-        async with session.client("s3") as s3:
+        async with session.client(
+            "s3", endpoint_url=settings.S3_ENDPOINT_URL or None,
+            config=Config(s3={"addressing_style": settings.S3_ADDRESSING_STYLE}),
+        ) as s3:
             resp = await s3.get_object(Bucket=settings.S3_BUCKET, Key=key)
             return await resp["Body"].read()
     except Exception as e:
