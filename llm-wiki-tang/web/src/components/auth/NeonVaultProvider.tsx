@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { useUserStore, useKBStore } from '@/stores'
 import { apiFetch } from '@/lib/api'
-import { neonAuthClient } from '@/lib/neon/client'
+import { neonAuthClient, getVaultJWT } from '@/lib/neon/client'
 
 export function NeonVaultProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter()
@@ -25,7 +25,7 @@ export function NeonVaultProvider({ children }: { children: React.ReactNode }) {
           if (active) { useUserStore.getState().signOut(); useKBStore.setState({ knowledgeBases: [], loading: false, error: null }); setReady(false); router.replace('/login'); router.refresh() }
           return
         }
-        const token = await neonAuthClient.getJWTToken()
+        const token = await getVaultJWT()
         if (!token) throw new Error('Missing session JWT')
         const me = await apiFetch<{id:string;email:string;onboarded:boolean}>('/v1/me',token)
         if (!me.id) throw new Error('Vault identity unavailable')
