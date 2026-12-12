@@ -1,0 +1,2 @@
+# Test dependency policy
+Install API requirements and test requirements together as CI does. The API requirements are the single source of runtime dependency versions. tests/requirements.txt adds pytest and pytest-asyncio only, avoiding stale duplicate security-sensitive pins. Privy Solana optional peers are explicit direct dependencies; validate npm resolution and both production builds. No release until successful CI.
