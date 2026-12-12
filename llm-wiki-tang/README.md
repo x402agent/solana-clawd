@@ -117,7 +117,7 @@ npm run vault:web:build
 psql $DATABASE_URL -f supabase/migrations/001_initial.sql
 ```
 
-Or use local Docker: `docker compose up -d`
+Use a Supabase project with Auth and PGroonga enabled. The plain PostgreSQL compose file cannot run the production migration; use `docker compose -f docker-compose.test.yml up -d` for the test database only. See [release checklist](DEPLOYMENT.md).
 
 #### 2. API
 
@@ -125,7 +125,8 @@ Or use local Docker: `docker compose up -d`
 cd api
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-cp ../.env.example .env
+cp ../.env.example ../.env
+# Populate ../.env before starting; API and MCP read the shared file.
 uvicorn main:app --reload --port 8000
 ```
 
@@ -155,7 +156,7 @@ npm run dev
 
 #### Environment Variables
 
-**API** (`api/.env`)
+**API and MCP** (`llm-wiki-tang/.env`)
 
 ```bash
 DATABASE_URL=postgresql://...
@@ -169,6 +170,8 @@ AWS_SECRET_ACCESS_KEY=
 AWS_REGION=us-east-1
 S3_BUCKET=clawdvault-documents
 APP_URL=http://localhost:3000
+API_URL=http://localhost:8000
+MCP_URL=http://localhost:8080/mcp
 CONVERTER_URL=
 ```
 

@@ -1,0 +1,55 @@
+name: Clawd Vault CI
+on:
+  push:
+    branches: [newnew, main, master]
+    paths: ['llm-wiki-tang/**', '.github/workflows/clawd-vault.yml']
+  pull_request:
+    paths: ['llm-wiki-tang/**', '.github/workflows/clawd-vault.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: llm-wiki-tang
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: clawdvault_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5434:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d clawdvault_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r api/requirements.txt -r tests/requirements.txt
+      - run: pytest -v
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: llm-wiki-tang/web
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: test-build-only-key
+      NEXT_PUBLIC_API_URL: http://localhost:8000
+      NEXT_PUBLIC_MCP_URL: http://localhost:8080/mcp
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: npm run build
