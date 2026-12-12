@@ -128,7 +128,8 @@ CREATE INDEX idx_api_keys_user_id ON api_keys(user_id);
 CREATE INDEX idx_chunks_kb ON document_chunks(knowledge_base_id);
 CREATE INDEX idx_chunks_doc ON document_chunks(document_id);
 
--- PGroonga indexes intentionally omitted (requires C extension)
+CREATE INDEX idx_chunks_content_fts ON document_chunks USING GIN (to_tsvector('simple', content));
+CREATE INDEX idx_documents_content_fts ON documents USING GIN (to_tsvector('simple', coalesce(content, '')));
 
 ALTER TABLE users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE api_keys ENABLE ROW LEVEL SECURITY;
