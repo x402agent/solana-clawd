@@ -60,7 +60,11 @@
     "zod": "4.3.6",
     "zustand": "5.0.12",
     "@neon/auth": "0.8.2",
-    "@privy-io/react-auth": "3.52.2"
+    "@privy-io/react-auth": "3.52.2",
+    "@solana/kit": "^3.0.3",
+    "@solana-program/memo": "^0.8.0",
+    "@solana-program/system": "^0.8.0",
+    "@solana-program/token": "^0.6.0"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "4.2.2",
