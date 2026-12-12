@@ -5,6 +5,9 @@ import { redirect } from 'next/navigation'
 import { AppShell } from '@/components/layout/AppShell'
 import { AuthProvider } from '@/components/auth/AuthProvider'
 
+// Authenticated pages must render at request time, not with build-time secrets.
+export const dynamic = 'force-dynamic'
+
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   if (process.env.NEXT_PUBLIC_AUTH_PROVIDER === "neon") {
     const { data } = await getNeonAuth().getSession()
