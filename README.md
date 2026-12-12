@@ -12,7 +12,9 @@
 
 # 🦞 CLAWD
 
-### The Sovereign Agentic Operating System
+### Cryptographic Layer for Autonomous Work & Decisions
+
+**The Sovereign Agentic Operating System**
 
 **SOLANA NATIVE · LEAN 4 · x402**
 
@@ -27,6 +29,17 @@
 [![CI](https://img.shields.io/badge/CI-workflow_results-20232A?style=flat-square)](https://github.com/x402agent/solana-clawd/actions)
 
 [Website](https://solanaclawd.com) · [SolanaOS](https://solanaos.net) · [x402](https://x402.wtf) · [LEAN Trading](https://lean.trading) · [Skill Hub](https://github.com/Solizardking/skillhub-main) · [Developer ecosystem](https://github.com/Solizardking)
+
+[![Terminal](https://img.shields.io/badge/WEB_TERMINAL-CLAWD-14F195?style=for-the-badge)](https://solanaclawd.com/terminal)
+[![SDK Graph](https://img.shields.io/badge/SDK_GRAPH-x402.wtf-9945FF?style=for-the-badge)](https://x402.wtf/sdk)
+[![ORE](https://img.shields.io/badge/ORE-MINING_AGENT-F59E0B?style=for-the-badge)](#clawd-ore-mining-agent)
+[![Dark DeFi](https://img.shields.io/badge/DARK_DEFI-PRIVACY_RESEARCH-29233F?style=for-the-badge)](#dark-defi--privacy-layer)
+[![npm](https://img.shields.io/badge/npm-solana--clawd-CB3837?style=flat-square&logo=npm)](https://www.npmjs.com/package/solana-clawd)
+[![Phoenix](https://img.shields.io/badge/Phoenix-perps-FF5F1F?style=flat-square)](https://phoenix.trade)
+[![Backrooms](https://img.shields.io/badge/Backrooms-agent_experiment-FFD700?style=flat-square)](https://backrooms.x402.wtf)
+[![Colosseum](https://img.shields.io/badge/Colosseum-hackathon-14F195?style=flat-square)](https://arena.colosseum.org/projects/explore/solana-clawd)
+
+[Proof-carrying ecosystem](#clawd--proof-carrying-ecosystem) · [Proof of Agentic Action](#proof-of-agentic-action) · [AUD Loop](#aud-loop--algorithmic-utility-delta) · [ORE](#clawd-ore-mining-agent) · [Dark DeFi](#dark-defi--privacy-layer) · [Bitwarden](#bitwarden-secrets-manager--installation-integration) · [SDK graph](#hosted-sdk-graph) · [Quick start](#start-here)
 
 </div>
 
@@ -47,6 +60,251 @@ The latest observed merge on the default branch, `newnew`, is [#164](https://git
 
 These are source- and repository-reported results, not a fresh independent audit, a live deployment check, or a new certification.
 
+## CLAWD — Proof-carrying ecosystem
+
+**CLAWD = Cryptographic Layer for Autonomous Work & Decisions.** The project aims to turn model-generated proposals into policy-bound, verifiable action objects, not merely conversational outputs.
+
+| Layer | Conventional approach | CLAWD direction |
+| --- | --- | --- |
+| Model | Answer generation | Routed, scored, policy-bound model execution |
+| Agent | Tool wrapper | Permissioned agent with wallet and constitution |
+| Identity | API key / account | Wallet-native identity and MPL Core integration |
+| Trust | Platform-controlled logs | Portable SAS attestations and signed receipts |
+| Payment | Subscription / API billing | x402 pay-per-action Solana settlement |
+| Execution | Opaque tool call | Simulated, authorized and journaled action |
+| Memory | Application silo | Local-first vault and evidence references |
+| Security | Prompt filters | Policy enforcement and formal verification gates |
+| Privacy | Platform custody | Encrypted local state and selective disclosure |
+| Market | Application users | Agentic economic activity with AUD-scored routes |
+
+```text
+                 AGENT / SKILL / MCP / MODEL / ACTION
+                                 │
+                       AXIOM · Typed intent + policy
+                                 │
+                           Lean obligations
+                                 │
+                       CLAWD Prover / Son of Anton
+                                 │
+                        Independent kernel check
+                                 │
+                       ZEUS · Exact authorization
+                                 │
+                         Isolated execution gate
+                                 │
+                          LEAN Witness receipt
+                                 │
+                      HADES · Evidence inspection
+                                 │
+                         Solana evidence + finality
+```
+
+This is the target proof-carrying architecture. Local checking and explicit approval of consequential actions are design priorities. Paper trading and sandbox coding are initial scopes. Full executable correspondence, independent authorization enforcement and chain finality for this complete pipeline remain to be established. External proving services require disclosure and approval before use.
+
+## Proof of Agentic Action
+
+**Intelligence proposes. Policy authorizes. Evidence verifies.**
+
+The proposed receipt contract binds an action to its agent identity, inputs, model route, tool manifest, policy and execution outcome. This illustrative JSON is not a signed receipt or a production schema guarantee.
+
+```json
+{
+  "agent_id": "clawd://agent/example",
+  "operator_wallet": null,
+  "model_route": { "provider": "local", "model": "example" },
+  "input_hash": "...",
+  "tool_manifest_hash": "...",
+  "memory_context_hash": "...",
+  "output_hash": "...",
+  "action_type": "research",
+  "risk_score": null,
+  "human_approval_required": true,
+  "execution_receipt": {
+    "tx_sig": null,
+    "venue": "sandbox",
+    "status": "simulated"
+  },
+  "attestation": {
+    "schema": "clawd.agent.action.v1",
+    "issuer": null,
+    "signature": null
+  }
+}
+```
+
+A real receipt requires canonical serialization, actual digests, reviewed signer identity, signature verification and (where applicable) transaction readback. An unsigned example cannot authorize an action. See [SAS tooling](attestation/), [formal verification](formal_verification/) and the [wallet policy evidence](docs/wallet-policy-publication.md).
+
+## AUD Loop — Algorithmic Utility Delta
+
+CLAWD seeks to optimize **verified action utility per dollar, second and unit of risk**, rather than only answer quality per token.
+
+```text
+Conceptual AUD = (N × F × V × A × E × T) / (C × L × R × O)
+
+N = reach          F = frequency
+V = verifiability  A = autonomy
+E = economic gain  T = trust / auditability
+
+C = cost           L = latency
+R = risk           O = opacity
+```
+
+The implemented heuristic uses logarithmic reach, adds one to each gain factor, and floors denominator factors at 0.001:
+
+```text
+AUD = (1 + log10(max(N,1))) × F × (1+V) × (1+A) × (1+E) × (1+T)
+      ─────────────────────────────────────────────────────────────
+               max(C,.001) × max(L,.001) × max(R,.001) × max(O,.001)
+```
+
+Source: [packages/clawd/src/aud-loop.ts](packages/clawd/src/aud-loop.ts).
+
+```ts
+import { computeAud, rankRoutes, AUD_PROFILES } from "./aud-loop.js";
+
+const baseline = computeAud(AUD_PROFILES.sota_baseline);
+const candidate = computeAud({
+  ...AUD_PROFILES.clawd_verified_action,
+  reach: 50_000,
+});
+
+const ranked = rankRoutes([
+  { label: "baseline", factors: AUD_PROFILES.sota_baseline },
+  { label: "candidate", factors: AUD_PROFILES.clawd_verified_action },
+]);
+console.log(baseline.summary, candidate.summary, ranked[0].label);
+```
+
+| Mode | Intended routing preference |
+| --- | --- |
+| `fast` | Low cost and latency |
+| `deep` | Reasoning and auditability |
+| `private` | Low opacity / private execution preference |
+| `verified` | High verifiability, low opacity |
+| `economic` | Economic execution gain |
+| `trading` | Low latency, economic execution |
+| `court` | High-risk review and audit trail |
+
+The profiles are illustrative assumptions, not measured comparisons against competing systems. AUD is a ranking heuristic, not a cryptographic proof, safety gate, or assurance of financial returns.
+
+## CLAWD ORE Mining Agent
+
+<div align="center">
+
+[![ORE v3](https://img.shields.io/badge/ORE_v3-AGENT_RESEARCH-F59E0B?style=for-the-badge)](agents/ore-miner/)
+[![OODA](https://img.shields.io/badge/CLAWD_LOOP-OBSERVE_ORIENT_DECIDE_ACT-14F195?style=for-the-badge)](agents/ore-miner/ore.txt)
+
+</div>
+
+```text
+╔══════════════════════════════════════════════════════════╗
+║            C L A W D  /  O R E  A G E N T                ║
+║           Observe → Orient → Decide → Act                ║
+╠══════════════════════════════════════════════════════════╣
+║          25-SQUARE BOARD · ILLUSTRATIVE VIEW             ║
+║                                                          ║
+║            00    01    02    03    04                    ║
+║            ▓▓    ░░    ▓▓    ░░    ▓▓                    ║
+║            05    06    07    08    09                    ║
+║            ░░    ▓▓    ░░    ▓▓    ░░                    ║
+║            10    11    12    13    14                    ║
+║            ▓▓    ░░    ░░    ▓▓    ▓▓                    ║
+║            15    16    17    18    19                    ║
+║            ░░    ▓▓    ▓▓    ░░    ░░                    ║
+║            20    21    22    23    24                    ║
+║            ▓▓    ░░    ▓▓    ░░    ▓▓                    ║
+║                                                          ║
+║            STATUS / OBSERVE · READ-ONLY FIRST            ║
+╚══════════════════════════════════════════════════════════╝
+```
+
+ORE v3 agent research includes a DeepSeek-oriented decision loop, alternative model providers, status and observation modes, a dashboard (configured default port 3333 in mining mode), and optional Convex persistence. Board above is a mockup, not live market data.
+
+```bash
+npm run ore:install
+# Configure a read-only RPC using agents/ore-miner/.env.example.
+npm run ore:status
+npm run ore:observe
+```
+
+See [agent source](agents/ore-miner/), [briefing](agents/ore-miner/ore.txt) and [ORE CLI tree](ore-master/). Mining can risk real SOL; no guaranteed or infinite expected return is claimed. Do not connect a funded wallet for observation.
+
+## Dark DeFi — Privacy Layer
+
+[![DarkDefi banner](dark-defi/assets/darkdefi.svg)](dark-defi/)
+
+Dark DeFi brings confidential-computation and privacy research into the broader CLAWD ecosystem. The original direction includes shielded balances, TEE-attested agents, privacy-preserving settlement and selectively disclosed evidence.
+
+| Component | Current scope |
+| --- | --- |
+| [DarkRalph](dark-defi/) | Present in this checkout: operations TUI, automation control plane, release-gate and Solana program mesh. |
+| [Dark program source](dark-defi/dark-protocol-program/) | Separate on-chain program tree; deployment and audit status require independent checks. |
+| [Dark Protocol](https://github.com/Solizardking/dark-protocol) | Companion confidential DeFi research; shielded transactions and composability direction. |
+| TEE / SAS | [Attestation tooling](attestation/) and private inference research. |
+| Legacy privacy SDK | Historical Sapling, shielded swap, and TEE package layout; absent from the current root SDK export contract. |
+
+Current DarkRalph build and test commands, with Bun installed:
+
+```bash
+cd dark-defi
+bun install
+bun run build
+bun run test
+```
+
+The historical privacy SDK's package tree and `solana-clawd/dark` import are not present in the current workspace. See the [DarkRalph README](dark-defi/README.md) and [workspace compatibility note](docs/WORKSPACE.md). Do not infer production privacy or anonymous execution from this research description.
+
+## Bitwarden Secrets Manager — Installation Integration
+
+**Optional secrets-management direction.** [Bitwarden Secrets Manager](https://bitwarden.com/products/secrets-manager/) is the documented historical integration and a candidate for restoration. The old `mcp/bitwarden-secrets.sh` helper and installer bootstrap are not present in the current default-branch source; automatic hydration is not currently promised.
+
+```text
+       TARGET SECRET DELIVERY
+       Scoped machine identity
+                 │
+       Secrets manager / bws CLI
+                 │
+       Approved service-specific variables
+                 │
+       Local runtime environment
+                 │
+       Redacted logs and rotation
+```
+
+| Rule | Recommended handling |
+| --- | --- |
+| Environment files | Keep local; never commit credential values |
+| Launchers | No embedded tokens or private keys |
+| Machine access tokens | Scoped to the intended service, securely stored |
+| Wallet custody | Separate from general provider and installer credentials |
+| Verification | Scan commits and artifacts; rotate any exposed credential |
+
+For the working setup, use [the current environment template](.env.example), [workspace guide](docs/WORKSPACE.md), and [MCP installer source](mcp/install.sh). Inspect the installers before running them. See [official Bitwarden documentation](https://bitwarden.com/help/secrets-manager-cli/) for independent setup. No zero-secret-in-Git guarantee is made without an actual audit.
+
+## Hosted SDK Graph
+
+The documented public x402 SDK graph is intended to expose public-safe package, skill, example and integration metadata for builders and agents.
+
+| Surface | URL |
+| --- | --- |
+| SDK dashboard | [x402.wtf/sdk](https://x402.wtf/sdk) |
+| Machine-readable manifest | [SDK API](https://x402.wtf/api/solana-clawd/sdk) |
+| Package map | [Packages API](https://x402.wtf/api/solana-clawd/packages) |
+| Source activation map | [Source API](https://x402.wtf/api/solana-clawd/source) |
+
+Hosted endpoint availability has not been rechecked. Local SDK maintenance commands are present in [sdk/package.json](sdk/package.json):
+
+```bash
+npm --prefix sdk run harness:packages
+npm --prefix sdk run skills:sync
+npm --prefix sdk run mcp:build
+npm --prefix sdk run x402:build
+```
+
+See [SDK source](sdk/) and [workspace guide](docs/WORKSPACE.md). Install the relevant component prerequisites before building.
+
+---
+
 ## What is CLAWD?
 
 CLAWD brings agent reasoning, tool execution, programmable wallets, payment rails, memory and verification research into one Solana-oriented workspace.
@@ -63,6 +321,8 @@ The objective is to give agents useful capabilities while keeping humans in cont
 | **Verification** | Lean specifications, regression evidence, reproducible artifacts and scoped attestations. |
 
 ## Start here
+
+### Runtime and workspace guide
 
 Use **Node.js 22**, Git and npm. Start with a local checkout, inspect the component inventory and keep credentials out of source control. Optional Rust, Anchor, Lean, Python, Swift and mobile components have their own prerequisites.
 
