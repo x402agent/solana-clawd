@@ -109,16 +109,16 @@ async def _search_chunks(
         user_id,
         f"SELECT dc.content, dc.page, dc.header_breadcrumb, dc.chunk_index, "
         f"  d.filename, d.title, d.path, d.file_type, d.tags, "
-        f"  pgroonga_score(dc.tableoid, dc.ctid) AS score "
+        f"  ts_rank_cd(to_tsvector(\'simple\', dc.content), plainto_tsquery(\'simple\', $2)) AS score "
         f"FROM document_chunks dc "
         f"JOIN documents d ON dc.document_id = d.id "
         f"WHERE dc.knowledge_base_id = $1 "
-        f"  AND dc.content &@~ $2 "
+        f"  AND to_tsvector('simple', dc.content) @@ plainto_tsquery('simple', $2) "
         f"  AND NOT d.archived"
         f"{path_filter} "
-        f"ORDER BY score DESC, dc.chunk_index "
-        f"LIMIT {limit}",
-        kb["id"], query,
+        f"ORDER BY score DESC, dc.document_id, dc.chunk_index "
+        f"LIMIT $3",
+        kb["id"], query, max(1, min(limit, MAX_SEARCH)),
     )
 
     if tags:
