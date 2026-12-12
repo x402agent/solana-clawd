@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     NEON_AUTH_JWKS_URL: str = ""
     NEON_AUTH_ISSUER: str = ""
     NEON_AUTH_AUDIENCE: str = ""
+    WALLET_PROOF_ENABLED: bool = False
 
     SUPABASE_URL: str = ""
     SUPABASE_JWT_SECRET: str = ""
