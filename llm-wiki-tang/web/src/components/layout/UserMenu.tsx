@@ -9,6 +9,7 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem,
   DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { neonAuthClient } from '@/lib/neon/client'
 import { createClient } from '@/lib/supabase/client'
 
 export function UserMenu() {
@@ -21,10 +22,16 @@ export function UserMenu() {
   React.useEffect(() => { setMounted(true) }, [])
 
   const handleSignOut = async () => {
-    const supabase = createClient()
-    await supabase.auth.signOut()
+    if (process.env.NEXT_PUBLIC_AUTH_PROVIDER === "neon") {
+      const result = await neonAuthClient.signOut()
+      if (result.error) return
+    } else {
+      const supabase = createClient()
+      await supabase.auth.signOut()
+    }
     signOutLocal()
     router.push('/login')
+    router.refresh()
   }
 
   if (!user) return null

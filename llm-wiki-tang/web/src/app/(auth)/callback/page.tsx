@@ -9,6 +9,7 @@ function CallbackContent() {
   const searchParams = useSearchParams();
 
   useEffect(() => {
+    if (process.env.NEXT_PUBLIC_AUTH_PROVIDER === "neon") { router.replace("/wikis"); router.refresh(); return }
     const supabase = createClient();
     const code = searchParams.get("code");
 

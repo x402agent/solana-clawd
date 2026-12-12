@@ -2,6 +2,7 @@
 
 import * as React from 'react'
 import { Suspense } from 'react'
+import { NeonConsent } from '@/components/auth/NeonConsent'
 import { useSearchParams } from 'next/navigation'
 import { Loader2, Shield, Check, X } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
@@ -192,7 +193,7 @@ function OAuthConsentContent() {
 export default function OAuthConsentPage() {
   return (
     <Suspense>
-      <OAuthConsentContent />
+      {process.env.NEXT_PUBLIC_AUTH_PROVIDER === "neon" ? <NeonConsent /> : <OAuthConsentContent />}
     </Suspense>
   )
 }

@@ -1,6 +1,7 @@
 'use client'
 
 import { Suspense } from 'react'
+import { NeonAuthForm } from '@/components/auth/NeonAuthForm'
 import { createClient } from '@/lib/supabase/client'
 import { useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -115,7 +116,7 @@ function LoginForm() {
 export default function LoginPage() {
   return (
     <Suspense>
-      <LoginForm />
+      {process.env.NEXT_PUBLIC_AUTH_PROVIDER === "neon" ? <NeonAuthForm /> : <LoginForm />}
     </Suspense>
   )
 }

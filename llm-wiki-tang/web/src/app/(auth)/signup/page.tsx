@@ -1,10 +1,11 @@
 'use client'
 
 import { createClient } from '@/lib/supabase/client'
-import { useState } from 'react'
+import { useState, Suspense } from 'react'
+import { NeonAuthForm } from '@/components/auth/NeonAuthForm'
 import { useRouter } from 'next/navigation'
 
-export default function SignupPage() {
+function LegacySignupPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -109,3 +110,5 @@ export default function SignupPage() {
     </div>
   )
 }
+
+export default function SignupPage() { return <Suspense>{process.env.NEXT_PUBLIC_AUTH_PROVIDER === "neon" ? <NeonAuthForm signup /> : <LegacySignupPage />}</Suspense> }
