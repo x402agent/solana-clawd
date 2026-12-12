@@ -1,0 +1,7 @@
+# Neon authentication backend (staging only)
+
+API browser session JWT and MCP OAuth access token are separate trust paths. Configure AUTH_PROVIDER=neon, NEON_AUTH_BASE_URL (canonical account namespace), NEON_AUTH_JWKS_URL, and exact NEON_AUTH_ISSUER per service. API additionally requires NEON_AUTH_AUDIENCE from the actual browser JWT contract. MCP requires exact MCP_URL resource audience, at+jwt token type and a configured full-vault scope. Do not reuse a browser session token for MCP. Do not enable OAuth until the consent UI and scopes are reviewed. No anonymous or email-based account linking. The API provisions an internal identity only after signature, issuer, audience, expiry and the Neon account verification state have been checked. MCP requires an existing mapped identity and denies unmapped or banned users.
+
+The Neon user table shape was inspected on the staging branch. Validate the exact issuer, token type, algorithm, audience and scope using real provider-issued tokens without logging tokens. Confirm SDK compatibility and test sign-in, sign-out, refresh, consent, expiration and cross-tenant reads/writes. A separate limited runtime role review is required before deployment. Legacy Supabase mode remains unchanged for existing tests and deployments; use Neon mode explicitly in staging.
+
+This PR does not change Next.js login/consent or enable the OAuth provider. No deployment is authorized by passing unit tests alone.
