@@ -1,5 +1,4 @@
 import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
 
 type User = {
   id: string
@@ -19,8 +18,7 @@ type UserState = {
 }
 
 export const useUserStore = create<UserState>()(
-  persist(
-    (set) => ({
+  (set) => ({
       user: null,
       accessToken: null,
       authLoading: true,
@@ -30,10 +28,5 @@ export const useUserStore = create<UserState>()(
       setAuthLoading: (authLoading) => set({ authLoading }),
       setOnboarded: (onboarded) => set({ onboarded }),
       signOut: () => set({ user: null, accessToken: null, authLoading: false, onboarded: null }),
-    }),
-    {
-      name: 'llmwiki:user',
-      partialize: (state) => ({ accessToken: state.accessToken }),
-    },
-  ),
+  }),
 )
