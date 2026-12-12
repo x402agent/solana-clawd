@@ -1,9 +1,11 @@
 import logging
 import time
+import asyncio
+from uuid import UUID
 
 import httpx
 import jwt
-from jwt import PyJWK
+from jwt import PyJWK, PyJWKClient
 from fastapi import HTTPException, Request
 
 from config import settings
@@ -38,6 +40,9 @@ async def get_current_user(request: Request) -> str:
 
     token = auth_header.removeprefix("Bearer ").strip()
 
+    if settings.AUTH_PROVIDER == 'neon':
+        return await _neon_user(request, token)
+
     try:
         header = jwt.get_unverified_header(token)
     except jwt.InvalidTokenError:
@@ -70,3 +75,59 @@ async def get_current_user(request: Request) -> str:
         raise HTTPException(status_code=401, detail="Token missing sub claim")
 
     return user_id
+
+
+_neon_jwks: PyJWKClient | None = None
+
+
+def _neon_claims(token: str) -> dict:
+    global _neon_jwks
+    if not all((settings.NEON_AUTH_JWKS_URL, settings.NEON_AUTH_ISSUER,
+                settings.NEON_AUTH_AUDIENCE, settings.NEON_AUTH_BASE_URL)):
+        raise jwt.InvalidTokenError("Neon authentication not configured")
+    if _neon_jwks is None:
+        _neon_jwks = PyJWKClient(settings.NEON_AUTH_JWKS_URL, timeout=10)
+    key = _neon_jwks.get_signing_key_from_jwt(token)
+    return jwt.decode(
+        token, key.key, algorithms=["EdDSA"],
+        issuer=settings.NEON_AUTH_ISSUER, audience=settings.NEON_AUTH_AUDIENCE,
+        options={"require": ["iss", "aud", "exp", "sub"], "strict_aud": True},
+    )
+
+
+async def _neon_user(request: Request, token: str) -> str:
+    try:
+        claims = await asyncio.to_thread(_neon_claims, token)
+        subject = UUID(claims["sub"])
+    except (jwt.PyJWTError, ValueError, TypeError, KeyError):
+        raise HTTPException(status_code=401, detail="Invalid token")
+    pool = request.app.state.pool
+    async with pool.acquire() as conn:
+        async with conn.transaction():
+            # Serialize only identity provisioning. Never link accounts by email.
+            await conn.execute("SELECT pg_advisory_xact_lock(hashtext($1))", str(subject))
+            profile = await conn.fetchrow(
+                'SELECT id, email, name FROM neon_auth."user" '
+                'WHERE id = $1 AND "emailVerified" IS TRUE AND banned IS NOT TRUE',
+                subject,
+            )
+            if not profile:
+                raise HTTPException(status_code=403, detail="Verified account required")
+            mapped = await conn.fetchval(
+                "SELECT user_id FROM vault_identities WHERE issuer=$1 AND subject=$2",
+                settings.NEON_AUTH_BASE_URL, str(subject),
+            )
+            if mapped:
+                return str(mapped)
+            new_id = await conn.fetchval(
+                "INSERT INTO users(id,email,display_name) VALUES(gen_random_uuid(),$1,$2) "
+                "ON CONFLICT(email) DO NOTHING RETURNING id",
+                profile["email"], profile["name"],
+            )
+            if new_id is None:
+                raise HTTPException(status_code=409, detail="Account requires manual reconciliation")
+            await conn.execute(
+                "INSERT INTO vault_identities(issuer,subject,user_id) VALUES($1,$2,$3)",
+                settings.NEON_AUTH_BASE_URL, str(subject), new_id,
+            )
+            return str(new_id)

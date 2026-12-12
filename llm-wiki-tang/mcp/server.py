@@ -44,7 +44,8 @@ mcp = FastMCP(
     ),
     token_verifier=SupabaseTokenVerifier(),
     auth=AuthSettings(
-        issuer_url=AnyHttpUrl(f"{settings.SUPABASE_URL}/auth/v1"),
+        issuer_url=AnyHttpUrl(settings.NEON_AUTH_ISSUER if settings.AUTH_PROVIDER == "neon"
+                              else f"{settings.SUPABASE_URL}/auth/v1"),
         resource_server_url=AnyHttpUrl(settings.MCP_URL),
     ),
     transport_security=TransportSecuritySettings(

@@ -10,6 +10,12 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=str(_ENV_FILE), extra="ignore")
 
     DATABASE_URL: str
+    AUTH_PROVIDER: Literal["supabase", "neon"] = "supabase"
+    NEON_AUTH_BASE_URL: str = ""
+    NEON_AUTH_JWKS_URL: str = ""
+    NEON_AUTH_ISSUER: str = ""
+    NEON_MCP_REQUIRED_SCOPE: str = ""
+
     SUPABASE_URL: str = ""
     VOYAGE_API_KEY: str = ""
     TURBOPUFFER_API_KEY: str = ""
