@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { neonAuthClient } from '@/lib/neon/client'
+import { neonAuthClient, getVaultJWT } from '@/lib/neon/client'
 import { apiFetch } from '@/lib/api'
 
 function host(value: string) { try { return new URL(value).host || new URL(value).protocol } catch { return 'Invalid or missing URL' } }
@@ -21,7 +21,7 @@ export function NeonConsent() {
       try {
         const {data}=await neonAuthClient.getSession()
         if(!data?.user){setError('Sign in again through your MCP client.');return}
-        const token=await neonAuthClient.getJWTToken()
+        const token=await getVaultJWT()
         if(!token) throw new Error('Missing session')
         await apiFetch('/v1/me',token)
         if(!clientId||!redirect||!expected||resource!==expected) throw new Error('Unexpected OAuth resource or request')
