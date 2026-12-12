@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { VaultWalletSettings } from '@/components/auth/VaultWalletSettings'
 import { Copy, Check, ArrowLeft } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { cn } from '@/lib/utils'
@@ -118,6 +119,9 @@ export default function SettingsPage() {
       )}
 
       {usage && <div className="h-px bg-border my-8" />}
+
+      <VaultWalletSettings />
+      <div className="h-px bg-border my-8" />
 
       {/* MCP Config */}
       <section>
