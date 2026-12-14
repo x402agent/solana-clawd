@@ -1,0 +1,52 @@
+name: Attestation Lean kernel verification
+on:
+  pull_request:
+    paths:
+      - 'attestation/formal_verification/**'
+      - 'scripts/attestation-proof-receipt.py'
+      - '.github/workflows/attestation-lean-kernel.yml'
+  push:
+    branches: [newnew]
+    paths:
+      - 'attestation/formal_verification/**'
+      - 'scripts/attestation-proof-receipt.py'
+      - '.github/workflows/attestation-lean-kernel.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install original Lean toolchain
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location https://elan.lean-lang.org/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain leanprover/lean4:v4.15.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build and audit pinned attestation project
+        working-directory: attestation/formal_verification
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/attestation-lean"
+          mkdir -p "$out"
+          test "$(cat lean-toolchain)" = "leanprover/lean4:v4.15.0"
+          lean --version | tee "$out/version.txt"
+          lake exe cache get | tee "$out/cache.txt"
+          lake build | tee "$out/build.txt"
+          lake env lean -DwarningAsError=true AttestationProofs.lean | tee "$out/source-check.txt"
+          lake env lean -DwarningAsError=true AttestationAudit.lean | tee "$out/axioms.txt"
+          git diff --exit-code HEAD -- lean-toolchain lakefile.lean lake-manifest.json AttestationProofs.lean AttestationAudit.lean
+      - name: Index checked evidence
+        run: python3 scripts/attestation-proof-receipt.py "$RUNNER_TEMP/attestation-lean"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: attestation-lean-kernel-evidence
+          path: ${{ runner.temp }}/attestation-lean/
+          if-no-files-found: error
+          retention-days: 14
