@@ -45,6 +45,8 @@
 
 ---
 
+[Latest updates](#whats-new--december-14-2026) · [Runtime migration](docs/RUNTIME_CONSOLIDATION.md) · [Physical cleanup](docs/PHYSICAL_CLEANUP.md)
+
 ## Navigate CLAWD
 
 | I want to… | Start here |
@@ -55,20 +57,61 @@
 | Review trust and proofs | [Security policy](SECURITY.md) · [Formal verification](formal_verification/README.md) · [Evidence](evidence/clawd-wallet-policy-evidence.json) |
 | Maintain the repository | [Contributing](CONTRIBUTING.md) · [Cleanup guide](docs/REPO_CLEANUP_AUDIT.md) |
 
-## What's new — December 12, 2026
+## What's new — December 14, 2026
 
-The latest observed merge on the default branch, `newnew`, is [#164](https://github.com/x402agent/solana-clawd/pull/164) (December 11). The root package declares version **1.7.0**; this is not a claim that every package or hosted service is at that version.
+**CLAWD 1.7.0 · Canonical runtime 1.3.0 · Solana-native agent infrastructure**
 
-| Update | Scope and evidence |
+The repository now has a canonical-first runtime, consolidated SDK/wallet build entrypoints, a reproducible dependency repair, independently compiled Perps variants, a Vault ownership-proof foundation, and a cleaner physical source tree. Snapshot: [`36b9f455`](https://github.com/x402agent/solana-clawd/tree/36b9f455b4c6ca9df4f6b38ffa0b6179ac49db73), through merged [PR #194](https://github.com/x402agent/solana-clawd/pull/194). Versions refer to individual package manifests, not a coordinated release or live deployment.
+
+| Latest milestone | Evidence / status |
 | --- | --- |
-| Wallet security | [#164](https://github.com/x402agent/solana-clawd/pull/164) ports authenticated loopback-first wallet access, encrypted V2 storage, offline vault migration, removal of key-export HTTP endpoints and privacy controls. Regression and Lean checks are reported at [the tested commit](https://github.com/x402agent/solana-clawd/commit/51d6172e0ec4f5c4bfa63702921c7bd0deb03c24). |
-| Lean wallet policies | [Seven abstract policy theorems](docs/wallet-policy-publication.md) checked by Lean 4.36.0 with no axiom dependencies reported in the evidence. [Receipt](evidence/clawd-wallet-policy-evidence.json). Runtime refinement and on-chain publication are not established. |
-| Workspace integration | [Workspace guide](docs/WORKSPACE.md): Node 22, a shared component inventory, local Gateway/MCP stack and isolated integration smoke tests. |
-| SolanaOS | [#91](https://github.com/x402agent/SolanaOS/pull/91) and [#90](https://github.com/x402agent/SolanaOS/pull/90) document native Lean migration, routing, policies and Percolator risk models. Go and other interfaces remain active. |
-| Proof-carrying skills | [Skill Hub](https://github.com/Solizardking/skillhub-main) catalogs versioned skills; [SolanaOS worker research](https://github.com/x402agent/SolanaOS/pull/5) targets candidate policy theorems. Cataloging is not verification. |
-| Post-quantum research | [PQ registry and Lean model](https://github.com/Solizardking/solana-os-pq) are separate experimental components. Registry commitments do not make existing Solana signatures quantum-safe. |
+| Repository organization | [#183](https://github.com/x402agent/solana-clawd/pull/183)–[#184](https://github.com/x402agent/solana-clawd/pull/184): unified navigation, component inventory, reproducible duplicate accounting and organization CI. |
+| Canonical SDK and wallet | [#185](https://github.com/x402agent/solana-clawd/pull/185): root package build targets; identical source/configuration checks; legacy paths retained. |
+| CLAWD runtime | [#186](https://github.com/x402agent/solana-clawd/pull/186)–[#189](https://github.com/x402agent/solana-clawd/pull/189): repaired canonical lockfile, React 19 / Ink 7, both independent builds and canonical-first build routing passed [strict CI](https://github.com/x402agent/solana-clawd/actions/runs/49386132340) and [routing CI](https://github.com/x402agent/solana-clawd/actions/runs/49386411674). |
+| Offline behavioral checks | [#190](https://github.com/x402agent/solana-clawd/pull/190): both variants passed five synthetic terminal and native SQLite checks in [CI](https://github.com/x402agent/solana-clawd/actions/runs/49386917442). Not full interactive parity. |
+| Canonical startup | [#191](https://github.com/x402agent/solana-clawd/pull/191)–[#192](https://github.com/x402agent/solana-clawd/pull/192): SDK start/dev target the root runtime, explicit legacy commands remain; latest startup-routing CI not yet confirmed. |
+| Perps | [#187](https://github.com/x402agent/solana-clawd/pull/187): 1.5.0 and legacy 1.0.0 compiled independently in [CI](https://github.com/x402agent/solana-clawd/actions/runs/49385580909); execution and API parity not established. |
+| Physical cleanup | [#193](https://github.com/x402agent/solana-clawd/pull/193)–[#194](https://github.com/x402agent/solana-clawd/pull/194): four duplicate BeepBoop asset paths retired, 2,663,573 logical bytes removed, canonical assets retained. Latest merged-tree CI and external hosting compatibility not yet confirmed. |
+| CLAWD Vault | [#166](https://github.com/x402agent/solana-clawd/pull/166)–[#182](https://github.com/x402agent/solana-clawd/pull/182): Neon/Supabase build modes, authenticated API/MCP, tenant database boundaries, evidence conventions, optional Privy connectivity and disabled-by-default Solana wallet ownership proofs. [#182 CI](https://github.com/x402agent/solana-clawd/actions/runs/49016168904) passed. Live migration, rate limits, concurrency/browser verification and activation remain release gates. |
+| Wallet security and Lean | [#164](https://github.com/x402agent/solana-clawd/pull/164): authenticated loopback-first access, encrypted V2 storage, offline migration and removal of key-export HTTP endpoints. [Seven abstract policy theorems](docs/wallet-policy-publication.md) checked by Lean 4.36.0 with no axiom dependencies reported in [evidence](evidence/clawd-wallet-policy-evidence.json). Runtime refinement and on-chain publication are not established. |
 
-These are source- and repository-reported results, not a fresh independent audit, a live deployment check, or a new certification.
+### Canonical project map
+
+| Layer | Source / entrypoint |
+| --- | --- |
+| Runtime, CLI and AUD | [packages/clawd](packages/clawd/) |
+| Solana SDK and wallet | [packages/clawd-sdk](packages/clawd-sdk/) · [packages/clawd-wallet](packages/clawd-wallet/) |
+| Perps | [packages/clawd-perps](packages/clawd-perps/) · [legacy SDK variant](sdk/packages/clawd-perps/) |
+| SDK and standalone compatibility | [sdk](sdk/README.md) · [package migration](docs/PACKAGE_MIGRATION.md) |
+| Applications and agents | [apps](apps/README.md) · [agents](agents/) · [BeepBoop](apps/beepboop/) |
+| Vault and identity | [Vault ownership design](llm-wiki-tang/neon/WALLET_OWNERSHIP.md) · [wallet policy evidence](docs/wallet-policy-publication.md) |
+| Proofs and receipts | [formal verification](formal_verification/) · [evidence](evidence/) · [attestation](attestation/) |
+| Programs, gateway and tools | [programs](programs/) · [gateway](gateway/) · [MCP](mcp/) · [skills](skills/) |
+
+### Local workspace
+
+Node **22** and **npm 10.9.2** are the canonical root toolchain. Independent Bun/pnpm components retain their own boundaries. Start with read-only workspace and inventory checks:
+
+```bash
+npm run workspace:doctor
+npm run repo:inventory
+npm test
+```
+
+See [workspace setup](docs/WORKSPACE.md) for installation and [runtime migration](docs/RUNTIME_CONSOLIDATION.md) for canonical and legacy commands. [Physical cleanup](docs/PHYSICAL_CLEANUP.md) records retained assets and dependency ownership.
+
+### Connected ecosystem — research and integrations
+
+| Project | Direction |
+| --- | --- |
+| [SolanaOS](https://github.com/x402agent/SolanaOS) | Native Lean migration, routing, policies and Percolator risk models ([#91](https://github.com/x402agent/SolanaOS/pull/91), [#90](https://github.com/x402agent/SolanaOS/pull/90)). |
+| [Lean SVM](https://github.com/aeyakovenko/lean-svm) | Lean-based Solana executable verification research; upstream contributions and proof obligations remain distinct from CLAWD releases. |
+| [LEAN Trading](https://lean.trading) | Market interfaces and proof-carrying execution research across the wider ecosystem. |
+| [AXIOM](https://github.com/Solizardking/lean-primitives) | Policy specification, governance and verification research; HADES evidence review and ZEUS authorization are target architecture layers. |
+| [Skill Hub](https://github.com/Solizardking/skillhub-main) | Versioned skill catalog; catalog inclusion is not formal verification. |
+| [Solana OS PQ](https://github.com/Solizardking/solana-os-pq) | Experimental post-quantum key registry and Lean model; registry commitments alone do not make Solana signatures quantum-safe. |
+
+**Remaining gates:** finish startup/cleanup CI, validate standalone SDK and distribution consumers, reconcile separate Perps APIs, retire redundant implementations only after compatibility checks, and establish full integration evidence. Preserve all wallet, authorization and proof gates. These are repository-reported results and research directions, not a fresh independent security audit, live service verification or production certification.
 
 ## CLAWD — Proof-carrying ecosystem
 
