@@ -35,6 +35,7 @@ jobs:
           out="$RUNNER_TEMP/attestation-lean"
           mkdir -p "$out"
           test "$(cat lean-toolchain)" = "leanprover/lean4:v4.15.0"
+          test "$(lean --githash)" = "11651562caae0a0b3973811508db2ab8903d3854"
           lean --version | tee "$out/version.txt"
           lake exe cache get | tee "$out/cache.txt"
           lake build | tee "$out/build.txt"
@@ -44,9 +45,10 @@ jobs:
       - name: Index checked evidence
         run: python3 scripts/attestation-proof-receipt.py "$RUNNER_TEMP/attestation-lean"
       - uses: actions/upload-artifact@v4
-        if: always()
         with:
           name: attestation-lean-kernel-evidence
-          path: ${{ runner.temp }}/attestation-lean/
+          path: |
+            ${{ runner.temp }}/attestation-lean/candidate.json
+            ${{ runner.temp }}/attestation-lean/candidate.sha256
           if-no-files-found: error
           retention-days: 14

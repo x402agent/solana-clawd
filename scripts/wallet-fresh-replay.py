@@ -9,7 +9,8 @@ import sys
 SOURCE_SHA = "40d7a46d21fea7b740b430467df0f9b4fc8b94361ff5fb9c91be7448fadd9068"
 SOURCE_COMMIT = "d9500fcebddb5b30c4330f7ba6a242e90c8d559d"
 CANDIDATE_SHA = "ba199876b41fc2ccccdc012f2ce7dd9f858d881c9b03c53c59e8f337ed573e23"
-VERSION = "Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)"
+LEAN_COMMIT = "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9"
+VERSION_PREFIX = "Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit "
 NAMES = (
     "noUnauthenticated", "noDisallowedOrigin", "noHttpKeyExport",
     "noHttpVaultExport", "noUnverifiedMigration", "noOverwrite",
@@ -27,6 +28,15 @@ def run(args, cwd, out, name, env):
         raise RuntimeError("Kernel command failed: " + name)
     return result.stdout.decode("utf-8").strip()
 
+def check_compiler(version, githash):
+    # The banner may display an abbreviated SHA; the standalone hash must be exact.
+    short = LEAN_COMMIT[:12]
+    if githash != LEAN_COMMIT or version not in (
+        VERSION_PREFIX + LEAN_COMMIT + ", Release)",
+        VERSION_PREFIX + short + ", Release)",
+    ):
+        raise RuntimeError("Unexpected Lean compiler identity")
+
 def main():
     root = Path(__file__).resolve().parents[1]
     out = Path(sys.argv[1]).resolve()
@@ -43,8 +53,8 @@ def main():
     (work / "WalletReplay.lean").write_bytes(audit.read_bytes())
     env = {"PATH": os.environ["PATH"], "HOME": os.environ["HOME"], "LEAN_PATH": str(work)}
     version = run(["lean", "--version"], work, out, "version.txt", env)
-    if version != VERSION:
-        raise RuntimeError("Unexpected Lean compiler identity")
+    githash = run(["lean", "--githash"], work, out, "compiler-commit.txt", env)
+    check_compiler(version, githash)
     run(["lean", "-DwarningAsError=true", "-o", "WalletPolicy.olean", "WalletPolicy.lean"], work, out, "build.txt", env)
     result = run(["lean", "-DwarningAsError=true", "WalletReplay.lean"], work, out, "axioms.txt", env)
     expected = {f"'WalletPolicy.{n}' does not depend on any axioms" for n in NAMES}
@@ -63,7 +73,7 @@ def main():
         "auditSha256": sha(audit),
         "checkerSha256": sha(Path(__file__)),
         "workflowSha256": sha(root / ".github/workflows/wallet-fresh-replay.yml"),
-        "artifactSha256": {n: sha(out / n) for n in ("version.txt", "build.txt", "axioms.txt", "fresh/WalletPolicy.olean")},
+        "artifactSha256": {n: sha(out / n) for n in ("version.txt", "compiler-commit.txt", "build.txt", "axioms.txt", "fresh/WalletPolicy.olean")},
         "theorems": ["WalletPolicy." + n for n in NAMES],
         "kernelReplay": "passed",
         "independentReviewerApproval": "pending",
