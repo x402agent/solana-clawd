@@ -12,6 +12,7 @@ Start with the [root README](../README.md) for the project overview. This index 
 | [Architecture](architecture.md) | System design |
 | [SDK integration](SDK_INTEGRATION_DECISION.md) | SDK boundaries and decisions |
 | [Packages](../packages/README.md) · [Apps](../apps/README.md) | Component indexes |
+| [Physical cleanup](PHYSICAL_CLEANUP.md) | Asset retirement and package-manager ownership |
 | [Dependency reconciliation](DEPENDENCY_RECONCILIATION.md) | Runtime lockfile repair and Perps compile gates |
 | [Runtime consolidation](RUNTIME_CONSOLIDATION.md) | Independent compile and CLI compatibility gates |
 | [Canonical package migration](PACKAGE_MIGRATION.md) | SDK and wallet build routing and compatibility gates |
