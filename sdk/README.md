@@ -1,3 +1,4 @@
+<!-- Monorepo package ownership: see ../docs/PACKAGE_MIGRATION.md -->
 <!-- ╔══════════════════════════════════════════════════════════════════════════╗ -->
 <!-- ║              OpenClawd Framework — README                              ║ -->
 <!-- ╚══════════════════════════════════════════════════════════════════════════╝ -->
@@ -49,6 +50,9 @@
 </div>
 
 ---
+
+
+> **Monorepo package builds:** `npm run sdk:build` and `npm run wallet:build` from `sdk/` now build the root `packages/` implementations. For standalone SDK checkouts or nested output, use `sdk:build:legacy` and `wallet:build:legacy`. See [package migration](../docs/PACKAGE_MIGRATION.md).
 
 ## ⚡ One-Shot Install
 
