@@ -4,6 +4,7 @@ on:
     paths:
       - 'formal_verification/wallet_replay/**'
       - 'scripts/wallet-fresh-replay.py'
+      - 'scripts/test_wallet_fresh_replay.py'
       - '.github/workflows/wallet-fresh-replay.yml'
       - 'packages/agentwallet/lean/WalletPolicy.lean'
   workflow_dispatch:
@@ -20,15 +21,21 @@ jobs:
       - name: Install Lean 4.36.0
         run: |
           set -euo pipefail
-          curl --fail --silent --show-error --location https://elan.lean-lang.org/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
-          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain leanprover/lean4:v4.36.0
-          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          archive="$RUNNER_TEMP/lean-4.36.0-linux.tar.zst"
+          curl --fail --silent --show-error --location --retry 3 https://github.com/leanprover/lean4/releases/download/v4.36.0/lean-4.36.0-linux.tar.zst -o "$archive"
+          printf '%s  %s\n' '2b7ab1ed8b92d2e6abfaf41344823b510064dbc9c0260cac73eb496ab2dea6eb' "$archive" | sha256sum --strict --check
+          mkdir "$RUNNER_TEMP/lean"
+          tar --zstd -xf "$archive" -C "$RUNNER_TEMP/lean" --strip-components=1
+          echo "$RUNNER_TEMP/lean/bin" >> "$GITHUB_PATH"
+      - name: Test compiler identity checks
+        run: python3 -m unittest discover -s scripts -p test_wallet_fresh_replay.py
       - name: Replay pinned public source
         run: python3 scripts/wallet-fresh-replay.py "$RUNNER_TEMP/wallet-fresh-replay"
       - uses: actions/upload-artifact@v4
-        if: always()
         with:
           name: wallet-fresh-replay-evidence
-          path: ${{ runner.temp }}/wallet-fresh-replay/
+          path: |
+            ${{ runner.temp }}/wallet-fresh-replay/replay.json
+            ${{ runner.temp }}/wallet-fresh-replay/replay.sha256
           if-no-files-found: error
           retention-days: 14
