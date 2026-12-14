@@ -23,10 +23,14 @@ The committed canonical lockfile now matches the reviewed candidate. [Strict com
 
 After installing both package-local dependency sets, `npm --prefix sdk run clawd:build` builds canonical first, then the legacy output required by existing start/dev consumers. `build:all` uses the same routing. The explicit canonical-only and legacy-only build commands remain available. In a standalone SDK checkout use the legacy-only command. The workflow tests the real default build command and verifies both output locations; it does not launch either agent. This transitional dual build is intentional: do not switch start/dev or remove nested source until terminal and native dependency compatibility are established.
 
+## Offline behavior gate (after PR #189)
+
+PR #189 is merged at [`cfb3d767`](https://github.com/x402agent/solana-clawd/tree/cfb3d7676f7f5222b4a7de5458483af731f630ef). Its organization check passed; the new build-routing matrix was queued at review time. The separate offline smoke workflow compares actual compiled presentational components on both React/Ink versions using synthetic text, multiline input and command suggestions. It also exercises the shared pinned better-sqlite3 11.10.0 addon with an in-memory transaction and rollback. The initial dependency install continues to disable lifecycle hooks; a subsequent scoped rebuild explicitly permits only the pinned SQLite addon install script after checking its version and script. Installation/rebuild may fetch public packages or native binaries. The smoke process receives a fresh HOME and minimal environment and never imports or launches the agent entrypoint, calls providers, connects to MCP or runs trading tools. This is a targeted smoke test, not full interactive CLI parity, offline network enforcement or security certification.
+
 ## Release gates
 
 - Independent compile results for both variants: passed for PR #188; retain the check on subsequent changes.
-- Review terminal rendering and package consumer compatibility using isolated, non-operational fixtures.
+- Obtain successful offline terminal and native SQLite smoke results for both variants; then review remaining interactive CLI and package consumer compatibility.
 - Verify distribution and standalone SDK requirements before migrating defaults or removing nested code.
 - Keep perps version reconciliation separate.
 
