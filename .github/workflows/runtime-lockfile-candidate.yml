@@ -1,0 +1,46 @@
+name: Canonical runtime lockfile candidate
+on:
+  pull_request:
+    paths:
+      - 'packages/clawd/package.json'
+      - 'packages/clawd/package-lock.json'
+      - '.github/workflows/runtime-lockfile-candidate.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regenerate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: packages/clawd
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          submodules: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Generate candidate from package manifest
+        run: npm install --package-lock-only --workspaces=false --ignore-scripts --legacy-peer-deps --no-audit --no-fund
+      - name: Verify root dependency metadata
+        run: |
+          node --input-type=commonjs -e 'const a=require("./package.json"), b=require("./package-lock.json").packages[""]; const assert=require("node:assert/strict"); for(const k of ["name","version","dependencies","devDependencies","peerDependencies","optionalDependencies"]) assert.deepEqual(a[k]??{},b[k]??{},k)'
+          git diff --exit-code -- package.json
+      - name: Preserve candidate for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: clawd-package-lock-candidate
+          path: packages/clawd/package-lock.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Validate candidate using clean install
+        run: npm ci --workspaces=false --ignore-scripts --legacy-peer-deps --no-audit --no-fund
+      - run: npm --workspaces=false run typecheck --ignore-scripts
+      - run: npm --workspaces=false run build --ignore-scripts
+      - run: |
+          test -f dist/index.js
+          test -f dist/index.d.ts
+          node --check dist/index.js

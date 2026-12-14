@@ -1,0 +1,43 @@
+name: Perps compile compatibility
+on:
+  pull_request:
+    paths:
+      - 'packages/clawd-perps/**'
+      - 'sdk/packages/clawd-perps/**'
+      - '.github/workflows/perps-compile-compatibility.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: canonical
+            directory: packages/clawd-perps
+          - variant: legacy
+            directory: sdk/packages/clawd-perps
+    name: Compile Perps (${{ matrix.variant }})
+    defaults:
+      run:
+        working-directory: ${{ matrix.directory }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          submodules: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - run: npm ci --workspaces=false --ignore-scripts --legacy-peer-deps --no-audit --no-fund
+      - run: npm --workspaces=false run typecheck --ignore-scripts
+      - run: npm --workspaces=false run build --ignore-scripts
+      - run: |
+          test -f dist/index.js
+          test -f dist/index.d.ts
+          test -f dist/cli.js
+          node --check dist/index.js
+          node --check dist/cli.js
