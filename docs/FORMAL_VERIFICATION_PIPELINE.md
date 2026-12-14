@@ -37,3 +37,10 @@ python3 scripts/wallet-proof-preflight.py /path/to/extracted-evidence \
 ```
 
 The tool checks the fixed manifest, all member hashes against committed Git bytes and the extracted package, and prevents promotion from the unsigned candidate. It does not authenticate GitHub, interpret proof logs as truth or execute the downloaded olean. After preflight, in a separate approved isolated environment with Lean 4.36.0 installed, rebuild WalletPolicy from the reviewed commit and replay the separately reviewed audit against the freshly built module. Record actual kernel version, output, statement types, axiom dependencies and exit status; compare against independent reviewer-approved specifications. Do not use the downloaded compiled module as the trusted checker. Until that replay occurs, kernel replay remains pending. The hosted prover, AXIOM and HADES stages remain separate.
+
+
+## Attestation lane (separate toolchain)
+
+The attestation kernel workflow uses the existing Lean 4.15.0 project and nine locked dependency revisions, including Mathlib 9837ca9d65d9de6fad1ef4381750ca688774e608. No dependency update or proof statement change is intended. It obtains the upstream Mathlib cache, builds, checks the source with warnings as errors, imports the built module in AttestationAudit.lean, and requires all five named axiom reports. It checks dependency checkout revisions and committed input hashes before producing an unsigned candidate index and raw logs. Cache contents and dependency working trees are not independently reproduced or authenticated by the revision check. A separate trusted isolated build is still required.
+
+The five model properties concern signer-list authority, schema status authority, membership for creation, successful closure and terminal closed state. They do not establish deployed SAS behavior or Rust/sBPF refinement. Statement application compatibility is not independent statement approval. CI pending; no live proof claim or certificate. The wallet preflight accepts only the wallet schema; a separate reviewed attestation preflight is required before independent replay.
