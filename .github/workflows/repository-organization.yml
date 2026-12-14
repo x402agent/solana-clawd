@@ -18,5 +18,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22.16.0'
-      - run: node --test scripts/readme-coverage.test.mjs scripts/repo-inventory.test.mjs scripts/workspace.test.mjs scripts/package-consolidation.test.mjs
+      - run: node --test scripts/readme-coverage.test.mjs scripts/repo-inventory.test.mjs scripts/workspace.test.mjs scripts/package-consolidation.test.mjs scripts/runtime-consolidation.test.mjs
       - run: node scripts/repo-inventory.mjs

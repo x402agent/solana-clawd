@@ -12,6 +12,7 @@ Start with the [root README](../README.md) for the project overview. This index 
 | [Architecture](architecture.md) | System design |
 | [SDK integration](SDK_INTEGRATION_DECISION.md) | SDK boundaries and decisions |
 | [Packages](../packages/README.md) · [Apps](../apps/README.md) | Component indexes |
+| [Runtime consolidation](RUNTIME_CONSOLIDATION.md) | Independent compile and CLI compatibility gates |
 | [Canonical package migration](PACKAGE_MIGRATION.md) | SDK and wallet build routing and compatibility gates |
 | [Consolidation plan](REPO_CONSOLIDATION.md) | Duplicate review, package-manager boundaries and inventory |
 | [Contributing](../CONTRIBUTING.md) · [Cleanup](REPO_CLEANUP_AUDIT.md) | Maintenance and contribution workflow |
