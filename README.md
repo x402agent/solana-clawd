@@ -45,6 +45,16 @@
 
 ---
 
+## Navigate CLAWD
+
+| I want to… | Start here |
+| --- | --- |
+| Run the local agent stack | [Workspace setup](docs/WORKSPACE.md) · [Start here](STARTHERE.md) |
+| Build an integration | [SDK](sdk/README.md) · [Packages](packages/README.md) · [Apps](apps/README.md) |
+| Explore the ecosystem | [Repository map](docs/REPO_MAP.md) · [All documentation](docs/README.md) |
+| Review trust and proofs | [Security policy](SECURITY.md) · [Formal verification](formal_verification/README.md) · [Evidence](evidence/clawd-wallet-policy-evidence.json) |
+| Maintain the repository | [Contributing](CONTRIBUTING.md) · [Cleanup guide](docs/REPO_CLEANUP_AUDIT.md) |
+
 ## What's new — December 12, 2026
 
 The latest observed merge on the default branch, `newnew`, is [#164](https://github.com/x402agent/solana-clawd/pull/164) (December 11). The root package declares version **1.7.0**; this is not a claim that every package or hosted service is at that version.

@@ -1,24 +1,43 @@
-# Docs
+# CLAWD documentation
 
-<p align="center">
-  <img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=800&size=18&duration=1700&pause=350&color=4285F4&center=true&vCenter=true&width=900&lines=architecture+%E2%86%92+risk+%E2%86%92+demos+%E2%86%92+maps;operator+documentation+for+the+whole+repo" alt="Docs animated header" />
-</p>
+Start with the [root README](../README.md) for the project overview. This index groups current tracked guides by purpose. A guide's presence does not certify a deployed service or prove executable correspondence.
 
-`docs/` contains long-form architecture, migration, risk, dFlow, and launch documentation that supports the root README and hackathon guide.
+## Getting started and development
 
-## Recommended Reading
-
-| File | Purpose |
+| Guide | Purpose |
 | --- | --- |
-| [`REPO_MAP.md`](./REPO_MAP.md) | Repository map and ownership boundaries. |
-| [`architecture.md`](./architecture.md) | System architecture. |
-| [`DFLOW_STACK.md`](./DFLOW_STACK.md) | dFlow integration notes. |
-| [`PTOKEN_LAUNCHPAD.md`](./PTOKEN_LAUNCHPAD.md) | P-token launchpad guide. |
-| [`risk-engine-spec.md`](./risk-engine-spec.md) | Risk engine specification. |
+| [Workspace](WORKSPACE.md) | Local setup, profiles, checks and service integration |
+| [Repository map](REPO_MAP.md) | Complete top-level directory navigation |
+| [Start here](../STARTHERE.md) | Extended onboarding |
+| [Architecture](architecture.md) | System design |
+| [SDK integration](SDK_INTEGRATION_DECISION.md) | SDK boundaries and decisions |
+| [Packages](../packages/README.md) · [Apps](../apps/README.md) | Component indexes |
+| [Contributing](../CONTRIBUTING.md) · [Cleanup](REPO_CLEANUP_AUDIT.md) | Maintenance and contribution workflow |
+| [Migration](../MIGRATE.md) · [OpenClaw migration](migrate-from-openclaw.md) | Migration notes |
+| [Browser](../BROWSER.md) · [Gateway snapshot](../gateway-destinations-snapshot.md) | Client and gateway reference |
 
-## Smoke
+## Agent research and security
 
-```bash
-find docs -maxdepth 2 -type f -name '*.md' | sort
-npm run smoke:readme
-```
+| Guide | Purpose |
+| --- | --- |
+| [SOUL](../SOUL.md) · [Innovation](INNOVATION.md) | Agent principles and research directions |
+| [Security](../SECURITY.md) · [Formal verification](../formal_verification/README.md) | Security policy and proof scope |
+| [Wallet policy evidence](wallet-policy-publication.md) · [Receipt](../evidence/clawd-wallet-policy-evidence.json) | Scoped wallet policy evidence |
+| [Claude Code adaptation](claude-code-adaptation-plan.md) · [Report](claude-code-adaptation-report.md) | Adaptation research |
+| [OpenRouter listing](OPENROUTER-APP-LISTING.md) · [Attribution migration](OPENROUTER-ATTRIBUTION-MIGRATION.md) | Provider integration notes |
+
+## Markets, payments and privacy
+
+| Guide | Purpose |
+| --- | --- |
+| [Trade](../TRADE.md) · [Trading notes](TRADE.md) · [Strategy](../STRATEGY.md) | Trading documentation and strategy reference |
+| [Risk engine](risk-engine-spec.md) · [dFlow stack](DFLOW_STACK.md) · [dFlow references](dflow/) | Risk and market integration |
+| [P-token explorer](PTOKEN_EXPLORER.md) · [Launchpad](PTOKEN_LAUNCHPAD.md) | Token tooling |
+| [Agentic commerce](AGENTIC_COMMERCE.md) | Payment and commerce model |
+| [Dark DeFi](../DARKDEFI.md) | Privacy research |
+
+## Historical and submission materials
+
+[Hackathon overview](../HACKATHON.md) · [Hackathon folder](../hackathon/README.md) · [Launch notes](HACKATHON_LAUNCH.md) · [Upgrade notes](../upgrade.txt).
+
+Treat dated examples and historical instructions as reference; verify commands against the current manifest and component documentation before execution.
