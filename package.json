@@ -137,6 +137,7 @@
     "automation:brain": "bash automaton-main/automation/leviathan.sh --brain",
     "automation:mcp": "bash automaton-main/automation/leviathan.sh --mcp",
     "setup": "bash scripts/setup.sh",
+    "repo:inventory": "node scripts/repo-inventory.mjs",
     "repo:audit": "bash scripts/repo-hygiene-audit.sh",
     "repo:clean": "bash scripts/clean-generated.sh",
     "lint": "node scripts/repo-doctor.mjs --lint",

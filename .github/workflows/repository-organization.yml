@@ -1,0 +1,22 @@
+name: Repository organization
+on:
+  pull_request:
+  push:
+    branches: [newnew]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  static-inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          submodules: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - run: node --test scripts/readme-coverage.test.mjs scripts/repo-inventory.test.mjs scripts/workspace.test.mjs
+      - run: node scripts/repo-inventory.mjs

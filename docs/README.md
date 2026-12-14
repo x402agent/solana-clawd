@@ -12,6 +12,7 @@ Start with the [root README](../README.md) for the project overview. This index 
 | [Architecture](architecture.md) | System design |
 | [SDK integration](SDK_INTEGRATION_DECISION.md) | SDK boundaries and decisions |
 | [Packages](../packages/README.md) · [Apps](../apps/README.md) | Component indexes |
+| [Consolidation plan](REPO_CONSOLIDATION.md) | Duplicate review, package-manager boundaries and inventory |
 | [Contributing](../CONTRIBUTING.md) · [Cleanup](REPO_CLEANUP_AUDIT.md) | Maintenance and contribution workflow |
 | [Migration](../MIGRATE.md) · [OpenClaw migration](migrate-from-openclaw.md) | Migration notes |
 | [Browser](../BROWSER.md) · [Gateway snapshot](../gateway-destinations-snapshot.md) | Client and gateway reference |

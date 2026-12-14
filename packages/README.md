@@ -19,6 +19,10 @@
 | [`clawd-wallet/`](./clawd-wallet/) | Wallet helper package. |
 | [`cli-standalone/`](./cli-standalone/) | Standalone CLI build. |
 
+## Ownership boundary
+
+The root npm workspace declares six package paths under this directory. Related packages in `sdk/packages/` remain separate until compatibility, consumers and publishing configuration have been reviewed. See [repository consolidation](../docs/REPO_CONSOLIDATION.md).
+
 ## Smoke
 
 ```bash
