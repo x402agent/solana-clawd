@@ -10,6 +10,7 @@
 
 | Path | Purpose |
 | --- | --- |
+| [`beepboop/`](./beepboop/) | Independent application surface; review its own setup and toolchain. |
 | [`macos/`](./macos/) | Swift/macOS menu bar app and local setup notes. |
 
 ## Smoke

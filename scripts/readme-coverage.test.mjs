@@ -1,134 +1,56 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const readmePath = resolve(root, 'README.md');
+const read = (file) => readFileSync(resolve(root, file), 'utf8');
+const links = (source) => [...source.matchAll(/\[[^\]]*\]\(([^)\s]+)\)/g)].map(m => m[1]);
+const local = (target) => !/^(?:[a-z][a-z\d+.-]*:|#|\/)/i.test(target);
+const clean = (target) => target.split(/[?#]/)[0].replace(/\/$/, '');
+const protectedPath = /(?:^|\/)(?:node_modules|dist|target|\.local-secrets|\.env(?:\.(?!example$|sample$|template$)[^/]+)?)(?:\/|$)/;
 
-const headings = [
-  '## ⛏️ Clawd ORE Mining Agent — NEW',
-  '## ⚡ One-Shot Install — Pick Your Path',
-  '## The Thesis',
-  '## SDK-First Runtime',
-  '## 🌑 Dark DeFi — Privacy Layer',
-  '## ORE Mining Automation',
-  '## CLAWD: Cryptographic Layer for Autonomous Work & Decisions',
-  '## Proof of Agentic Action',
-  '## AUD Loop — Algorithmic Utility Delta',
-  '## $CLAWD Token',
-  '## Quick Start',
-  '## 🔐 Bitwarden Secrets Manager — Installation Integration',
-  '## Hosted SDK Graph',
-  '## Google ADK + Private Agent Gateway',
-  '## Skills Catalog Update',
-  '## Hackathon Submission',
-  '## AMM Pool Routing Upgrade',
-  '## 🌊 Perps Overhaul — TWAMM · Phoenix MM · Aggregator Venues · Skills',
-  '## Public Gitlawb Mirrors',
-  '## Repository Galaxy',
-  '## 🦞👑 `/Perps` — The Execution Heart',
-  '## ⚡ MCP Server v3 — Federated Trust Machine',
-  '## 🤖 Crustacean Automation (`clawd-automaton`)',
-  '## 🖥️ TUI — Bloomberg-Style Sovereign Terminal',
-  '## 🧠 MemeBRain — Persistent Agent Memory',
-  '## 📦 On-Chain Programs',
-  '## 📦 Packages',
-  '## ⚡ x402 — Agent-Native Payments',
-  '## 🤝 Backrooms',
-  '## 🗺️ Repo Map',
-  '## 📖 Reading Order',
-  '## Fast Start',
-  '## License',
-];
-
-const covered = [
-  'a2a-x402-main',
-  'agent-tasks',
-  'llm-wiki-tang',
-  'memory',
-  'payments',
-  'plugin.delivery',
-  'python',
-  'starter',
-  'ultra',
-  'src',
-  'BROWSER.md',
-  'DARKDEFI.md',
-  'gateway-destinations-snapshot.md',
-  'upgrade.txt',
-  'workspace.components.json',
-  'Perps',
-  'attestation/agent-router',
-  'attestation/cereal_macro',
-  'attestation/clients',
-  'attestation/core',
-  'attestation/examples',
-  'attestation/formal_verification',
-  'attestation/idl',
-  'attestation/inference',
-  'attestation/integration_tests',
-  'attestation/program',
-  'attestation/scripts',
-  'attestation/tee-terminal',
-  'formal_verification/kani',
-  'formal_verification/gate.ts',
-  'formal_verification/skill-hub.ts',
-  'formal_verification/skill-hub-registry.json',
-  'formal_verification/stride.ts',
-  'formal_verification/verified-registry.json',
-  'formal_verification/SPEC.md',
-  'formal_verification/VERIFIER.md',
-];
-
-const secretTargets = ['attestation/.env', 'node_modules', 'amm/node_modules', 'dist', 'attestation/target'];
-
-function normalizeLink(target) {
-  const bare = target.trim().split('#')[0].split('?')[0];
-  if (!bare || /^(?:https?:|mailto:)/i.test(bare)) return null;
-  const relative = bare.replace(/^\.\//, '').replace(/\/$/, '');
-  if (!relative || relative.startsWith('/')) return null;
-  return relative;
-}
-
-function relativeLinks(readme) {
-  const found = [];
-  for (const match of readme.matchAll(/\[[^\]]*\]\(([^)\s]+)\)/g)) {
-    const relative = normalizeLink(match[1]);
-    if (relative) found.push(relative);
+// Test the durable navigation contract, not historical marketing copy or exact heading order.
+test('README retains core project entrypoints and evidence boundaries', () => {
+  const source = read('README.md');
+  for (const section of ['Navigate CLAWD', 'Proof of Agentic Action', 'AUD Loop', 'Start here', 'Formal verification', 'Security and responsible operation', 'Repository guide']) {
+    assert.ok(source.split('\n').some(line => line.startsWith('## ') && line.includes(section)), section);
   }
-  return found;
-}
-
-test('root README keeps its page and names the completed paths', () => {
-  const readme = readFileSync(readmePath, 'utf8');
-  assert.deepEqual(readme.split('\n').filter((line) => line.startsWith('## ')), headings);
-  assert.match(readme, /AI will not become truly useful/);
-  assert.match(readme, /C L A W D   O R E   M I N I N G   A G E N T/);
-  assert.match(readme, /CLAWD — The Verifiable Agentic Harness/);
-
-  const facade = readme.split('\n').filter((line) => /facade/.test(line) && /(?:^|[^\w./-])src\//.test(line));
-  assert.ok(facade.some((line) => line.includes('public SDK and CLI facade') && !line.includes('packages/clawd/src')));
-
-  const provider = readme.split('\n').filter((line) => /(?:^|[^\w./-])memory\//.test(line) && /Python memory provider/.test(line));
-  assert.ok(provider.length >= 1);
-
-  const localOnly = readme.split('\n').find((line) => line.startsWith('| Local-only vaults'));
-  assert.ok(localOnly);
-  assert.match(localOnly, /`node_modules`/);
-  assert.match(localOnly, /`amm\/node_modules`/);
-  assert.match(localOnly, /`dist`/);
-  assert.match(localOnly, /`attestation\/target`/);
-  assert.match(localOnly, /live `attestation\/\.env`/);
-  assert.match(localOnly, /Ignored\. Do not push to GitHub, gitlawb, npm, or deployment artifacts/);
-
-  const links = relativeLinks(readme);
-  for (const secret of secretTargets) {
-    assert.equal(links.some((link) => link === secret || link.startsWith(`${secret}/`)), false, secret);
+  for (const target of ['docs/WORKSPACE.md', 'docs/REPO_MAP.md', 'docs/README.md', 'docs/REPO_CLEANUP_AUDIT.md', 'SECURITY.md', 'CONTRIBUTING.md', 'workspace.components.json', 'evidence/clawd-wallet-policy-evidence.json']) {
+    assert.ok(links(source).includes(target), target);
+    assert.ok(existsSync(resolve(root, target)), target);
   }
-  for (const rel of covered) {
-    assert.equal(links.includes(rel), true, `missing relative link for ${rel}`);
-    assert.equal(existsSync(resolve(root, rel)), true, rel);
+  assert.match(source, /Runtime refinement and on-chain publication are not established/);
+});
+
+test('navigation links resolve to tracked source or optional gitlinks, never local secrets or generated paths', () => {
+  const tracked = execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 }).split('\0').filter(Boolean);
+  const files = new Set(tracked);
+  const dirs = new Set();
+  for (const file of tracked) {
+    const parts = file.split('/');
+    for (let i = 1; i < parts.length; i++) dirs.add(parts.slice(0, i).join('/'));
+  }
+  for (const doc of ['README.md', 'docs/README.md', 'docs/REPO_MAP.md', 'docs/REPO_CLEANUP_AUDIT.md', 'apps/README.md', 'packages/README.md']) {
+    for (const target of links(read(doc)).filter(local)) {
+      const path = clean(target);
+      if (!path) continue;
+      const absolute = resolve(root, dirname(doc), path);
+      const relative = absolute.slice(root.length + 1).replaceAll('\\', '/');
+      assert.ok(absolute.startsWith(root + '/'), doc + ': ' + target);
+      assert.ok(!protectedPath.test(relative), doc + ': ' + target);
+      assert.ok(files.has(relative) || dirs.has(relative), doc + ': missing tracked path ' + target);
+    }
+  }
+});
+
+test('repository map includes every tracked top-level directory and gitlink', () => {
+  const entries = execFileSync('git', ['ls-tree', '-z', 'HEAD'], { cwd: root, encoding: 'utf8' }).split('\0').filter(Boolean);
+  const mapped = new Set(links(read('docs/REPO_MAP.md')));
+  for (const entry of entries) {
+    const [meta, name] = entry.split('\t');
+    if (meta.startsWith('040000 ') || meta.startsWith('160000 ')) assert.ok(mapped.has('../' + name + '/'), name);
   }
 });
