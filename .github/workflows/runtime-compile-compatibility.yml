@@ -7,6 +7,14 @@ on:
       - 'sdk/package.json'
       - 'scripts/runtime-consolidation.test.mjs'
       - '.github/workflows/runtime-compile-compatibility.yml'
+  push:
+    branches: [newnew]
+    paths:
+      - 'packages/clawd/**'
+      - 'sdk/packages/clawd/**'
+      - 'sdk/package.json'
+      - 'scripts/runtime-consolidation.test.mjs'
+      - '.github/workflows/runtime-compile-compatibility.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -42,3 +50,28 @@ jobs:
           test -f dist/index.js
           test -f dist/index.d.ts
           node --check dist/index.js
+  build-routing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          submodules: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Install canonical dependencies from committed lockfile
+        working-directory: packages/clawd
+        run: npm ci --workspaces=false --ignore-scripts --legacy-peer-deps --no-audit --no-fund
+      - name: Install legacy dependencies from committed lockfile
+        working-directory: sdk/packages/clawd
+        run: npm ci --workspaces=false --ignore-scripts --legacy-peer-deps --no-audit --no-fund
+      - name: Exercise SDK default build routing
+        run: npm --prefix sdk run clawd:build --ignore-scripts
+      - name: Verify both independent outputs
+        run: |
+          test -f packages/clawd/dist/index.d.ts
+          test -f sdk/packages/clawd/dist/index.d.ts
+          node --check packages/clawd/dist/index.js
+          node --check sdk/packages/clawd/dist/index.js
