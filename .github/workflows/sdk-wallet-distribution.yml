@@ -1,0 +1,61 @@
+name: SDK and wallet distribution compatibility
+on:
+  pull_request:
+    paths:
+      - 'packages/clawd-sdk/**'
+      - 'packages/clawd-wallet/**'
+      - 'sdk/packages/clawd-sdk/**'
+      - 'sdk/packages/clawd-wallet/**'
+      - 'scripts/check-package-distribution.mjs'
+      - '.github/workflows/sdk-wallet-distribution.yml'
+  push:
+    branches: [newnew]
+    paths:
+      - 'packages/clawd-sdk/**'
+      - 'packages/clawd-wallet/**'
+      - 'sdk/packages/clawd-sdk/**'
+      - 'sdk/packages/clawd-wallet/**'
+      - 'scripts/check-package-distribution.mjs'
+      - '.github/workflows/sdk-wallet-distribution.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [clawd-sdk, clawd-wallet]
+    env:
+      PACKAGE: ${{ matrix.package }}
+      CLAWD_GATEWAY_NO_POSTINSTALL: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          submodules: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Build independent copies from committed lockfiles
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/clawd-distribution"
+          for variant in canonical legacy; do
+            prefix=packages
+            if [ "$variant" = legacy ]; then prefix=sdk/packages; fi
+            target="$RUNNER_TEMP/clawd-distribution/$variant"
+            git archive HEAD "$prefix/$PACKAGE" | tar -x -C "$RUNNER_TEMP/clawd-distribution"
+            mv "$RUNNER_TEMP/clawd-distribution/$prefix/$PACKAGE" "$target"
+            (
+              cd "$target"
+              npm ci --workspaces=false --ignore-scripts --legacy-peer-deps --no-audit --no-fund
+              npm --workspaces=false run build --ignore-scripts
+              npm pack --dry-run --ignore-scripts --workspaces=false --json > "$RUNNER_TEMP/clawd-distribution/$variant-pack.json"
+            )
+          done
+      - name: Compare emitted code, declarations and package export coverage
+        run: node scripts/check-package-distribution.mjs "$RUNNER_TEMP/clawd-distribution" "$PACKAGE"
