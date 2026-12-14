@@ -109,21 +109,17 @@ theorem close_attestation_closes
     (caller : Pubkey)
     (h : closeAttestation attestation caller = some prePost) :
     prePost.lifecycle = AttestationLifecycle.closed := by
-  unfold closeAttestation at h
-  split_ifs at h with hAuth hOpen
-  · cases h
-    rfl
-  · contradiction
-  · contradiction
+  by_cases hAuth : caller = attestation.authority <;>
+    by_cases hOpen : attestation.lifecycle = AttestationLifecycle.open <;>
+    simp [closeAttestation, hAuth, hOpen] at h <;>
+    cases h <;> rfl
 
 theorem closed_is_terminal
     (attestation : AttestationState)
     (caller : Pubkey)
     (hClosed : attestation.lifecycle = AttestationLifecycle.closed) :
     closeAttestation attestation caller = none := by
-  unfold closeAttestation
-  split_ifs with hAuth
-  · simp [hClosed]
-  · rfl
+  by_cases hAuth : caller = attestation.authority <;>
+    simp [closeAttestation, hAuth, hClosed]
 
 end CloseAttestationStateMachine
