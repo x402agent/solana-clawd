@@ -1,0 +1,48 @@
+name: CLAWD offline runtime smoke
+on:
+  pull_request:
+    paths:
+      - 'packages/clawd/**'
+      - 'sdk/packages/clawd/**'
+      - 'scripts/runtime-offline-smoke.mjs'
+      - '.github/workflows/runtime-offline-smoke.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: canonical
+            directory: packages/clawd
+          - variant: legacy
+            directory: sdk/packages/clawd
+    name: Offline smoke (${{ matrix.variant }})
+    defaults:
+      run:
+        working-directory: ${{ matrix.directory }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          submodules: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Install pinned dependencies without lifecycle hooks
+        run: npm ci --workspaces=false --ignore-scripts --legacy-peer-deps --no-audit --no-fund
+      - run: npm --workspaces=false run build --ignore-scripts
+      - name: Verify and rebuild only pinned SQLite native addon
+        run: |
+          node --input-type=commonjs -e 'const assert=require("node:assert/strict"); const lock=require("./package-lock.json"); const installed=require("./node_modules/better-sqlite3/package.json"); assert.equal(installed.version, "11.10.0"); assert.equal(installed.version,lock.packages["node_modules/better-sqlite3"].version); assert.equal(installed.scripts.install,"prebuild-install || node-gyp rebuild --release")'
+          npm rebuild better-sqlite3 --workspaces=false --foreground-scripts
+      - name: Run synthetic terminal and in-memory SQLite fixtures
+        run: |
+          cp "$GITHUB_WORKSPACE/scripts/runtime-offline-smoke.mjs" .runtime-offline-smoke.mjs
+          fixture_home="$(mktemp -d)"
+          trap 'rm -f .runtime-offline-smoke.mjs; rmdir "$fixture_home" 2>/dev/null || true' EXIT
+          env -i PATH="$PATH" HOME="$fixture_home" CI=true TERM=dumb NO_COLOR=1 node --test .runtime-offline-smoke.mjs
