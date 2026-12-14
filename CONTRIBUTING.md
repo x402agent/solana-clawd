@@ -12,8 +12,8 @@ Welcome to **solana-clawd** -- the open-source Solana agentic engine with 31 MCP
 
 ### Prerequisites
 
-- **Node.js 20+** (see `engines` field in `package.json`)
-- **npm** (ships with Node) or **Bun** (a `bun.lock` is included)
+- **Node.js 22** (the root manifest requires `>=22 <23`)
+- **npm 10.9.2** (the root manifest's declared package manager); Bun and pnpm are used only in their documented component-specific contexts
 - A code editor with TypeScript support (VS Code, Cursor, etc.)
 - Git
 
@@ -22,10 +22,12 @@ Welcome to **solana-clawd** -- the open-source Solana agentic engine with 31 MCP
 ```bash
 git clone https://github.com/x402agent/solana-clawd.git
 cd solana-clawd
-npm install        # or: bun install
+npm run workspace:doctor
+# Install root/core dependencies only when ready to run builds:
+npm run workspace:install
 ```
 
-There is also a setup script that configures environment files and dependencies:
+See [workspace boundaries](docs/WORKSPACE.md) and the [package-manager policy](docs/PHYSICAL_CLEANUP.md) before installing. A legacy root Bun lockfile is retained for compatibility review, not a second canonical root lock. There is also a setup script that configures environment files and dependencies:
 
 ```bash
 npm run setup      # runs scripts/setup.sh
