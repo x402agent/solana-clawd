@@ -31,3 +31,7 @@ Do not delete root bun.lock yet: repository search is not a complete inventory o
 The nested SDK wallet example imports `../packages/clawd-wallet/src/index.js` directly from its own tree, and the SDK README describes a package graph exposed by an external service. Explicit legacy commands and standalone SDK consumers remain supported. No duplicate package implementation is deleted until its relative imports, build output, publishing paths and external consumers are migrated and independently tested. The runtime startup routing check must pass before further retirement.
 
 The organization workflow now checks the physical removals, local landing-page asset references, root package manager policy and the known standalone wallet consumer. These are static checks, not deployment or behavioral certification.
+
+## Follow-up: shared site assets (PR #194)
+
+PR #193 removed the two unused copies listed above. PR #194 removes the remaining two identical nested images (app-icon.png and clicky-demo.gif, 2,438,738 logical bytes) and updates the retained nested page to reference ../assets/. Across both PRs, 2,663,573 logical bytes are removed; all canonical files remain. The earlier statement that the two referenced nested images remain describes the #193 baseline, not the final layout. Direct external URLs and independently hosted nested pages may need hosting adjustments; this change does not authorize deployment. Both organization test suites remain enabled.

@@ -33,3 +33,7 @@ The packages above share the `@openclawdsolana/` scope. Identical names or versi
 The repository organization workflow checks navigation, manifest coverage, inventory arithmetic and workspace planning without installing project dependencies or executing builds. It supplements existing wallet and proof workflows; it is not a replacement for runtime verification.
 
 Keep all proof, security, wallet and release gates intact. Consolidation is incremental, not a history rewrite.
+
+## First physical asset consolidation
+
+At baseline [`c6eccccb`](https://github.com/x402agent/solana-clawd/tree/c6eccccbdb88dcb1da94dbf67356eeb14a073a50), four nested Beep Boop site images exactly matched the corresponding root site assets by Git blob identity. Remove only the redundant paths under `apps/beepboop/site/site/assets/` (2,663,573 logical bytes), and preserve the distinct nested HTML page by pointing it at `../assets/`. The main site, canonical assets and Vite inputs stay unchanged. Static tests check all three page locations and asset availability. This is source-tree cleanup, not a Git history rewrite or a reduction of unique blob storage. Direct external URLs to the former nested asset paths are not guaranteed; no deployed host routing or external consumer inventory has been established. Review hosting requirements before deploying this change.
