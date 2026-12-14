@@ -1,0 +1,24 @@
+name: Attestation evidence preflight tests
+on:
+  pull_request:
+    paths:
+      - 'scripts/attestation-proof-preflight.py'
+      - 'scripts/test_attestation_proof_preflight.py'
+      - '.github/workflows/attestation-proof-preflight.yml'
+  push:
+    branches: [newnew]
+    paths:
+      - 'scripts/attestation-proof-preflight.py'
+      - 'scripts/test_attestation_proof_preflight.py'
+      - '.github/workflows/attestation-proof-preflight.yml'
+permissions:
+  contents: read
+jobs:
+  fixtures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 scripts/test_attestation_proof_preflight.py
