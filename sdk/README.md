@@ -53,6 +53,8 @@
 
 
 > **Monorepo package builds:** `npm run sdk:build` and `npm run wallet:build` from `sdk/` now build the root `packages/` implementations. For standalone SDK checkouts or nested output, use `sdk:build:legacy` and `wallet:build:legacy`. See [package migration](../docs/PACKAGE_MIGRATION.md).
+>
+> **CLAWD runtime:** SDK `clawd:start` and `clawd:dev` select the root runtime in the monorepo. For standalone SDK checkouts use `clawd:start:legacy` and `clawd:dev:legacy`. See [runtime consolidation](../docs/RUNTIME_CONSOLIDATION.md).
 
 ## ⚡ One-Shot Install
 
