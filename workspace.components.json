@@ -479,6 +479,13 @@
       ]
     },
     {
+      "id": "evidence",
+      "path": "evidence",
+      "category": "data",
+      "purpose": "Scoped verification receipts and provenance records",
+      "required": false
+    },
+    {
       "id": "examples",
       "path": "examples",
       "category": "reference",
