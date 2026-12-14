@@ -4,11 +4,13 @@ on:
     paths:
       - 'packages/agentwallet/lean/**'
       - '.github/workflows/wallet-lean-kernel.yml'
+      - 'scripts/wallet-proof-receipt.py'
   push:
     branches: [newnew]
     paths:
       - 'packages/agentwallet/lean/**'
       - '.github/workflows/wallet-lean-kernel.yml'
+      - 'scripts/wallet-proof-receipt.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -33,7 +35,11 @@ jobs:
           mkdir -p "$RUNNER_TEMP/wallet-lean"
           lean --version | tee "$RUNNER_TEMP/wallet-lean/version.txt"
           sha256sum packages/agentwallet/lean/WalletPolicy.lean | tee "$RUNNER_TEMP/wallet-lean/source.sha256"
-          lean -DwarningAsError=true packages/agentwallet/lean/WalletPolicy.lean | tee "$RUNNER_TEMP/wallet-lean/axioms.txt"
+          (
+            cd packages/agentwallet/lean
+            lean -DwarningAsError=true -o "$RUNNER_TEMP/wallet-lean/WalletPolicy.olean" WalletPolicy.lean | tee "$RUNNER_TEMP/wallet-lean/build.txt"
+            LEAN_PATH="$RUNNER_TEMP/wallet-lean" lean -DwarningAsError=true WalletPolicyAudit.lean | tee "$RUNNER_TEMP/wallet-lean/axioms.txt"
+          )
           python3 - <<'PY'
           import os, pathlib, re
           s = pathlib.Path(os.environ['RUNNER_TEMP'], 'wallet-lean', 'axioms.txt').read_text()
@@ -51,6 +57,8 @@ jobs:
           if checked != names: raise SystemExit('Missing axiom audit: ' + str(names - checked))
           print('Seven abstract policy theorems kernel-checked; runtime refinement is not established.')
           PY
+      - name: Prepare commit-bound evidence for independent review
+        run: python3 scripts/wallet-proof-receipt.py "$RUNNER_TEMP/wallet-lean"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
