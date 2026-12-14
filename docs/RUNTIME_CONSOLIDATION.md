@@ -17,9 +17,15 @@ These commands do not run lifecycle hooks or the CLI. Output remains in `package
 
 The new runtime compatibility workflow installs each variant from its own lockfile with lifecycle scripts disabled, then typechecks and compiles independently on Node 22. It checks the emitted entrypoint syntax and declaration presence without starting the agent or loading credentials. Native addon runtime initialization, UI behavior, MCP integration and real consumer compatibility are outside this check. A failing dependency install or build is a blocker, not a reason to relax checks.
 
+## Canonical-first transition (after PR #188)
+
+The committed canonical lockfile now matches the reviewed candidate. [Strict compile run 49386132340](https://github.com/x402agent/solana-clawd/actions/runs/49386132340) passed both variants, including clean install, typecheck, compile and emitted entrypoint checks. The merge commit is [`4251843d`](https://github.com/x402agent/solana-clawd/tree/4251843dd29a8680bda2c5d309d691a516a45576).
+
+After installing both package-local dependency sets, `npm --prefix sdk run clawd:build` builds canonical first, then the legacy output required by existing start/dev consumers. `build:all` uses the same routing. The explicit canonical-only and legacy-only build commands remain available. In a standalone SDK checkout use the legacy-only command. The workflow tests the real default build command and verifies both output locations; it does not launch either agent. This transitional dual build is intentional: do not switch start/dev or remove nested source until terminal and native dependency compatibility are established.
+
 ## Release gates
 
-- Obtain successful independent compile results for both variants.
+- Independent compile results for both variants: passed for PR #188; retain the check on subsequent changes.
 - Review terminal rendering and package consumer compatibility using isolated, non-operational fixtures.
 - Verify distribution and standalone SDK requirements before migrating defaults or removing nested code.
 - Keep perps version reconciliation separate.

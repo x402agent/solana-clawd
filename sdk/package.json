@@ -119,7 +119,7 @@
   ],
   "scripts": {
     "build": "tsc",
-    "build:all": "tsc && (cd packages/clawd && npm run build) && (cd packages/cli-standalone && npm run build)",
+    "build:all": "tsc && npm run clawd:build && (cd packages/cli-standalone && npm run build)",
     "dev": "tsx watch src/index.ts",
     "test": "vitest run \"src/**/*.{test,spec}.ts\" --passWithNoTests",
     "clean": "rm -rf dist",
@@ -158,7 +158,8 @@
     "pay:build": "cd pay/typescript/packages/solana-pay/core && npm install && npm run build",
     "pay:pdb:dev": "cd pay/pdb && npm run dev",
     "pay:pdb:build": "cd pay/pdb && npm run build",
-    "clawd:build": "cd packages/clawd && npm run build",
+    "clawd:build": "npm run clawd:build:canonical && npm run clawd:build:legacy",
+    "clawd:build:legacy": "cd packages/clawd && npm run build --ignore-scripts",
     "clawd:build:canonical": "npm --prefix ../packages/clawd --workspaces=false run build --ignore-scripts",
     "clawd:typecheck:canonical": "npm --prefix ../packages/clawd --workspaces=false run typecheck --ignore-scripts",
     "clawd:start": "cd packages/clawd && node dist/index.js",

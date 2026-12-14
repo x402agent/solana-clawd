@@ -19,11 +19,13 @@ test('both CLAWD runtime variants preserve the public CLI contract', () => {
   assert.equal(b.scripts.build, 'tsc');
 });
 
-test('canonical compile is explicit and does not change legacy CLI defaults', () => {
+test('default build compiles canonical first and preserves legacy runtime output', () => {
   const s = json('sdk/package.json').scripts;
   assert.equal(s['clawd:build:canonical'], 'npm --prefix ../packages/clawd --workspaces=false run build --ignore-scripts');
   assert.equal(s['clawd:typecheck:canonical'], 'npm --prefix ../packages/clawd --workspaces=false run typecheck --ignore-scripts');
-  assert.equal(s['clawd:build'], 'cd packages/clawd && npm run build');
+  assert.equal(s['clawd:build'], 'npm run clawd:build:canonical && npm run clawd:build:legacy');
+  assert.equal(s['clawd:build:legacy'], 'cd packages/clawd && npm run build --ignore-scripts');
+  assert.equal(s['build:all'], 'tsc && npm run clawd:build && (cd packages/cli-standalone && npm run build)');
   assert.equal(s['clawd:start'], 'cd packages/clawd && node dist/index.js');
   assert.equal(s['clawd:dev'], 'cd packages/clawd && npx tsx src/index.ts');
 });

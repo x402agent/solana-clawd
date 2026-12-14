@@ -45,7 +45,7 @@ for (const name of candidates) {
 
 test('divergent runtime and perps packages retain independent build boundaries', () => {
   const sdk = json('sdk/package.json');
-  assert.equal(sdk.scripts['clawd:build'], 'cd packages/clawd && npm run build');
+  assert.equal(sdk.scripts['clawd:build:legacy'], 'cd packages/clawd && npm run build --ignore-scripts');
   assert.notEqual(json('packages/clawd/package.json').dependencies.ink, json('sdk/packages/clawd/package.json').dependencies.ink);
   assert.notEqual(json('packages/clawd-perps/package.json').version, json('sdk/packages/clawd-perps/package.json').version);
 });
