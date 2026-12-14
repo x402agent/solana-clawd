@@ -1,0 +1,44 @@
+name: CLAWD runtime compile compatibility
+on:
+  pull_request:
+    paths:
+      - 'packages/clawd/**'
+      - 'sdk/packages/clawd/**'
+      - 'sdk/package.json'
+      - 'scripts/runtime-consolidation.test.mjs'
+      - '.github/workflows/runtime-compile-compatibility.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: canonical
+            directory: packages/clawd
+          - variant: legacy
+            directory: sdk/packages/clawd
+    name: Compile (${{ matrix.variant }})
+    defaults:
+      run:
+        working-directory: ${{ matrix.directory }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          submodules: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - run: npm ci --workspaces=false --ignore-scripts --legacy-peer-deps --no-audit --no-fund
+      - run: npm --workspaces=false run typecheck --ignore-scripts
+      - run: npm --workspaces=false run build --ignore-scripts
+      - name: Check compiled entrypoint and declarations
+        run: |
+          test -f dist/index.js
+          test -f dist/index.d.ts
+          node --check dist/index.js

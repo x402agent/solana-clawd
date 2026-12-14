@@ -159,6 +159,8 @@
     "pay:pdb:dev": "cd pay/pdb && npm run dev",
     "pay:pdb:build": "cd pay/pdb && npm run build",
     "clawd:build": "cd packages/clawd && npm run build",
+    "clawd:build:canonical": "npm --prefix ../packages/clawd --workspaces=false run build --ignore-scripts",
+    "clawd:typecheck:canonical": "npm --prefix ../packages/clawd --workspaces=false run typecheck --ignore-scripts",
     "clawd:start": "cd packages/clawd && node dist/index.js",
     "clawd:dev": "cd packages/clawd && npx tsx src/index.ts",
     "backrooms:dev": "cd livekit-agent && python backrooms.py dev",
