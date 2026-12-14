@@ -24,3 +24,16 @@ The audit imports the proof module and checks explicit theorem applications agai
 4. Kani and on-chain programs: establish harness coverage and executable refinement separately; no blanket platform verification.
 
 The existing formal_verification/gate.ts is not invoked by this lane; it has separate attestation behavior. No private material, wallet credentials or service tokens are required by this evidence workflow.
+
+
+## Independent replay preflight
+
+Use a trusted checkout of the preflight implementation, not code from a downloaded artifact. Retrieve the artifact from the successful, authenticated GitHub run and inspect the exact run ID, attempt, repository, checkout SHA and artifact identity. Extract safely into a fresh local directory. Obtain the expected candidate digest from the reviewed package and retain it in the reviewer record; the unsigned digest is not proof of origin.
+
+```sh
+python3 scripts/wallet-proof-preflight.py /path/to/extracted-evidence \
+  --commit REVIEWED_CHECKOUT_SHA --run REVIEWED_RUN_ID \
+  --attempt REVIEWED_ATTEMPT --candidate-sha256 REVIEWED_DIGEST
+```
+
+The tool checks the fixed manifest, all member hashes against committed Git bytes and the extracted package, and prevents promotion from the unsigned candidate. It does not authenticate GitHub, interpret proof logs as truth or execute the downloaded olean. After preflight, in a separate approved isolated environment with Lean 4.36.0 installed, rebuild WalletPolicy from the reviewed commit and replay the separately reviewed audit against the freshly built module. Record actual kernel version, output, statement types, axiom dependencies and exit status; compare against independent reviewer-approved specifications. Do not use the downloaded compiled module as the trusted checker. Until that replay occurs, kernel replay remains pending. The hosted prover, AXIOM and HADES stages remain separate.

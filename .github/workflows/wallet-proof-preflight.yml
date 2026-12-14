@@ -1,0 +1,24 @@
+name: Wallet evidence preflight tests
+on:
+  pull_request:
+    paths:
+      - 'scripts/wallet-proof-preflight.py'
+      - 'scripts/test_wallet_proof_preflight.py'
+      - '.github/workflows/wallet-proof-preflight.yml'
+  push:
+    branches: [newnew]
+    paths:
+      - 'scripts/wallet-proof-preflight.py'
+      - 'scripts/test_wallet_proof_preflight.py'
+      - '.github/workflows/wallet-proof-preflight.yml'
+permissions:
+  contents: read
+jobs:
+  fixtures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 scripts/test_wallet_proof_preflight.py
