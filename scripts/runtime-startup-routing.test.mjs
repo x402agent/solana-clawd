@@ -38,3 +38,33 @@ test('SDK startup scripts dispatch to expected package cwd and forward arguments
     rmSync(tmp, { recursive: true, force: true });
   }
 });
+
+test('standalone SDK legacy startup works without a canonical sibling and defaults fail closed', { timeout: 30000 }, () => {
+  const tmp = mkdtempSync(path.join(tmpdir(), 'clawd-standalone-'));
+  try {
+    const sdk = path.join(tmp, 'sdk');
+    const legacy = path.join(sdk, 'packages/clawd');
+    mkdirSync(path.join(legacy, 'dist'), { recursive: true });
+    writeFileSync(path.join(sdk, 'package.json'), JSON.stringify({ private: true, scripts: Object.fromEntries(commands.map(k => [k, scripts[k]])) }));
+    writeFileSync(path.join(legacy, 'package.json'), JSON.stringify({ private: true, scripts: { dev: 'node dist/index.js' } }));
+    writeFileSync(path.join(legacy, 'dist/index.js'), 'console.log("FIXTURE:" + JSON.stringify({ cwd: process.cwd(), args: process.argv.slice(2) }));\n');
+    const home = path.join(tmp, 'home');
+    mkdirSync(home);
+    const env = { PATH: process.env.PATH, HOME: home, CI: 'true', npm_config_offline: 'true' };
+    for (const name of commands) {
+      const args = ['--prefix', sdk, 'run', name, '--ignore-scripts', '--', '--fixture', 'standalone value'];
+      if (!name.endsWith(':legacy')) {
+        assert.throws(() => execFileSync('npm', args, { env, encoding: 'utf8', timeout: 5000, stdio: 'pipe' }), error => Number.isInteger(error.status) && error.status !== 0 && !error.stdout.includes('FIXTURE:'));
+        continue;
+      }
+      const output = execFileSync('npm', args, { env, encoding: 'utf8', timeout: 5000 });
+      const lines = output.split('\n').filter(l => l.startsWith('FIXTURE:'));
+      assert.equal(lines.length, 1, name);
+      const record = JSON.parse(lines[0].slice('FIXTURE:'.length));
+      assert.equal(realpathSync(record.cwd), realpathSync(legacy));
+      assert.deepEqual(record.args, ['--fixture', 'standalone value']);
+    }
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});

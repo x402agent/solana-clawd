@@ -33,6 +33,10 @@ PR #189 is merged at [`cfb3d767`](https://github.com/x402agent/solana-clawd/tree
 
 The routing regression creates disposable inert stub entrypoints, runs the actual npm script strings, and checks working directory and argument forwarding without importing either real runtime. This is command routing verification, not an authorization or full interactive runtime test. No automatic fallback to the legacy runtime is performed. No real startup is run in CI.
 
+## Runtime distribution gate (after PR #197)
+
+The SDK/wallet distribution workflow is separate. This runtime gate extracts each runtime from the pinned checkout, installs from its committed lockfile with lifecycle scripts disabled, builds it, packs a local tarball and installs that tarball into an isolated consumer with lifecycle scripts disabled. The legacy build uses the SDK's actual explicit legacy build command without a canonical sibling. The consumer checks Node ESM resolution without importing the module, installed bytes for advertised targets, declaration presence, executable aliases and shebangs. Public dependencies may be fetched during installation; the fresh consumer dependency graph is not lockfile-pinned. The additional standalone routing fixture verifies legacy dispatch and that canonical defaults fail without falling back. No CLI execution, postinstall behavior, full SDK installation, interactive parity or publishing is established. Both copies remain intact. CI results are required before claiming this gate passed.
+
 ## Release gates
 
 - Independent compile results for both variants: passed for PR #188; retain the check on subsequent changes.

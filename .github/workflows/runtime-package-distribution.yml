@@ -1,0 +1,78 @@
+name: CLAWD runtime package distribution
+on:
+  pull_request:
+    paths:
+      - 'packages/clawd/**'
+      - 'sdk/packages/clawd/**'
+      - 'sdk/package.json'
+      - 'scripts/check-runtime-distribution.mjs'
+      - 'scripts/runtime-startup-routing.test.mjs'
+      - '.github/workflows/runtime-package-distribution.yml'
+  push:
+    branches: [newnew]
+    paths:
+      - 'packages/clawd/**'
+      - 'sdk/packages/clawd/**'
+      - 'sdk/package.json'
+      - 'scripts/check-runtime-distribution.mjs'
+      - 'scripts/runtime-startup-routing.test.mjs'
+      - '.github/workflows/runtime-package-distribution.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [canonical, legacy]
+    env:
+      VARIANT: ${{ matrix.variant }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          submodules: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Extract and build isolated runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/runtime-dist"
+          mkdir -p "$work"
+          if [ "$VARIANT" = legacy ]; then
+            git archive HEAD sdk/package.json sdk/packages/clawd | tar -x -C "$work"
+            source="$work/sdk/packages/clawd"
+            test ! -e "$work/packages/clawd"
+          else
+            git archive HEAD packages/clawd | tar -x -C "$work"
+            source="$work/packages/clawd"
+          fi
+          echo "RUNTIME_SOURCE=$source" >> "$GITHUB_ENV"
+          (cd "$source" && npm ci --workspaces=false --ignore-scripts --legacy-peer-deps --no-audit --no-fund)
+          if [ "$VARIANT" = legacy ]; then
+            npm --prefix "$work/sdk" run clawd:build:legacy --ignore-scripts
+          else
+            npm --prefix "$source" --workspaces=false run build --ignore-scripts
+          fi
+          node --check "$source/dist/index.js"
+      - name: Pack local archive and install in fresh consumer without lifecycle hooks
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/runtime-dist"
+          mkdir "$work/consumer" "$work/archives"
+          (cd "$RUNTIME_SOURCE" && npm pack --ignore-scripts --workspaces=false --json --pack-destination "$work/archives") > "$work/pack.json"
+          archive="$(node -p 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))[0].filename' "$work/pack.json")"
+          cd "$work/consumer"
+          printf '{"private":true,"type":"module"}\n' > package.json
+          npm install --ignore-scripts --workspaces=false --legacy-peer-deps --no-audit --no-fund --package-lock=false "$work/archives/$archive"
+          node --input-type=module -e 'import assert from "node:assert/strict"; import {pathToFileURL} from "node:url"; import path from "node:path"; assert.equal(import.meta.resolve("@openclawdsolana/clawd"), pathToFileURL(path.resolve("node_modules/@openclawdsolana/clawd/dist/index.js")).href)'
+      - name: Validate installed targets and executable links without running the CLI
+        run: node scripts/check-runtime-distribution.mjs "$RUNTIME_SOURCE" "$RUNNER_TEMP/runtime-dist/consumer" "$RUNNER_TEMP/runtime-dist/pack.json"
+      - name: Exercise standalone and monorepo routing fixtures
+        run: node --test scripts/runtime-startup-routing.test.mjs
