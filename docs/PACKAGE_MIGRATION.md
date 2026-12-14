@@ -29,3 +29,11 @@ Direct relative consumers exist: `sdk/examples/clawd-wallet-demo.ts` imports the
 The static organization workflow checks source/config correspondence, manifest compatibility and command routing. Run isolated builds of both candidates and their existing examples/tests before retiring any mirror. Compare emitted declarations and exports, verify all package consumers and standalone SDK publishing paths, then migrate callers in reviewable changes. The root clawd runtime differs in MCP/UI code and uses React 19/Ink 7 rather than React 18/Ink 4; perps has versions 1.5.0 and 1.0.0 with different dependencies and implementation. Neither is eligible for automatic consolidation.
 
 No signing, trading, deployment or package publishing is part of this migration.
+
+## Isolated distribution evidence gate (after PR #195)
+
+The SDK and wallet distribution workflow builds four clean, independently extracted package trees (canonical and legacy for each package) from their committed lockfiles using Node 22. Lifecycle hooks are disabled, including the canonical installation telemetry hook. It compares emitted JavaScript and declaration paths and bytes, and checks the declared entrypoint targets against local npm pack dry-run inventories. The canonical and legacy package file inventories may differ intentionally; the report lists those differences. No package is published or imported, and no wallet operation is executed.
+
+Known blocker: both wallet manifests declare `./react` targeting `dist/react/index.js` and `dist/react/index.d.ts`, but neither tracked source tree has a React entrypoint. The check permits only those known missing targets, emits a warning, and records incomplete export coverage. Newly missing targets or unequal outputs fail the job. A green comparison with that warning is not a complete distribution pass. Resolve the public React contract separately before retiring either wallet implementation.
+
+This gate does not yet establish full standalone SDK application compatibility, actual tarball installation, dependency/runtime behavior or external consumer migration. Keep both source trees and all release gates pending genuine CI results and those separate checks.
