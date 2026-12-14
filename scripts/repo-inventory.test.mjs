@@ -47,3 +47,40 @@ test('real committed tree produces a nonempty aggregate inventory', () => {
   assert.equal(result.areas.reduce((n, a) => n + a.files, 0), result.trackedFiles);
   assert.equal(result.areas.reduce((n, a) => n + a.bytes, 0), result.logicalBytes);
 });
+
+
+test('candidate details are opt-in, deterministic and retain every path and mode', () => {
+  const entries = [
+    { mode: '100755', type: 'blob', oid: a, bytes: 10, path: 'sdk/z' },
+    { mode: '100644', type: 'blob', oid: a, bytes: 10, path: 'sdk/a\nname' },
+    { mode: '120000', type: 'blob', oid: a, bytes: 10, path: 'sdk/link' },
+    { mode: '100644', type: 'blob', oid: b, bytes: 2, path: 'sdk/dist/file' },
+    { mode: '160000', type: 'commit', oid: c, bytes: 0, path: 'sdk/target' },
+  ];
+  const plain = summarize(entries);
+  assert.equal(Object.hasOwn(plain, 'cleanupCandidates'), false);
+  const detailed = summarize(entries, { details: true });
+  assert.deepEqual(detailed.cleanupCandidates, {
+    exactDuplicateGroups: [{
+      oid: a, bytesPerPath: 10, logicalDuplicateBytes: 20,
+      paths: [
+        { path: 'sdk/a\nname', mode: '100644' },
+        { path: 'sdk/link', mode: '120000' },
+        { path: 'sdk/z', mode: '100755' },
+      ],
+    }],
+    generatedNamePaths: [{ path: 'sdk/dist/file', mode: '100644', bytes: 2 }],
+  });
+  assert.deepEqual(summarize([...entries].reverse(), { details: true }), detailed);
+  const { cleanupCandidates, ...aggregates } = detailed;
+  assert.deepEqual(aggregates, plain);
+});
+
+test('real detailed inventory reconciles candidate and aggregate counts', () => {
+  const result = inventory(root, { details: true });
+  const { exactDuplicateGroups, generatedNamePaths } = result.cleanupCandidates;
+  assert.equal(exactDuplicateGroups.length, result.exactDuplicateGroups);
+  assert.equal(generatedNamePaths.length, result.generatedNameCandidates);
+  assert.equal(exactDuplicateGroups.reduce((n, g) => n + g.paths.length - 1, 0), result.extraDuplicatePaths);
+  assert.equal(exactDuplicateGroups.reduce((n, g) => n + g.logicalDuplicateBytes, 0), result.logicalDuplicateBytes);
+});

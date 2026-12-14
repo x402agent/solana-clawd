@@ -11,10 +11,14 @@ git status --short
 npm run workspace -- list
 npm run workspace:doctor
 npm run repo:audit
+npm run repo:inventory
+npm run repo:inventory -- --details
 npm run repo:clean -- --dry-run
 ```
 
 Review audit output locally. Do not publish raw output containing credential-like strings or private paths. The hygiene audit is a heuristic, not a security certificate. The older standalone `scripts/repo-cleanup-audit.mjs` uses a fixed list of paths and should not be treated as a complete current inventory.
+
+The optional detailed inventory reads only committed Git tree metadata at HEAD. It lists all exact duplicate blob paths with Git modes and logical duplicate bytes, plus tracked generated-name candidates. It does not read file contents, follow symlinks, inspect submodule contents, choose a canonical owner, or delete files. Identical blobs may have different modes or distinct consumers; review licensing, runtime and external URL references before proposing removals. Generated-name matches are heuristic. Logical duplicate bytes are not packed-history savings. Keep detailed reports local unless publication is separately reviewed.
 
 ## What to preserve
 

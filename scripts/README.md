@@ -10,7 +10,7 @@
 
 | Script | Purpose |
 | --- | --- |
-| [`repo-inventory.mjs`](./repo-inventory.mjs) | Read-only committed-tree inventory and duplicate accounting. |
+| [`repo-inventory.mjs`](./repo-inventory.mjs) | Read-only committed-tree inventory and duplicate accounting; add `--details` for candidate paths and Git modes. |
 | [`repo-doctor.mjs`](./repo-doctor.mjs) | Main check/build harness used by `npm run check` and `npm run build`. |
 | [`smoke-readme.mjs`](./smoke-readme.mjs) | README smoke-test path. |
 | [`repo-hygiene-audit.sh`](./repo-hygiene-audit.sh) | Secret and generated artifact hygiene audit. |
