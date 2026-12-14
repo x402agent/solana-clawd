@@ -26,6 +26,8 @@ test('default build compiles canonical first and preserves legacy runtime output
   assert.equal(s['clawd:build'], 'npm run clawd:build:canonical && npm run clawd:build:legacy');
   assert.equal(s['clawd:build:legacy'], 'cd packages/clawd && npm run build --ignore-scripts');
   assert.equal(s['build:all'], 'tsc && npm run clawd:build && (cd packages/cli-standalone && npm run build)');
-  assert.equal(s['clawd:start'], 'cd packages/clawd && node dist/index.js');
-  assert.equal(s['clawd:dev'], 'cd packages/clawd && npx tsx src/index.ts');
+  assert.equal(s['clawd:start'], 'cd ../packages/clawd && node dist/index.js');
+  assert.equal(s['clawd:start:legacy'], 'cd packages/clawd && node dist/index.js');
+  assert.equal(s['clawd:dev'], 'npm --prefix ../packages/clawd --workspaces=false run dev --ignore-scripts --');
+  assert.equal(s['clawd:dev:legacy'], 'npm --prefix packages/clawd --workspaces=false run dev --ignore-scripts --');
 });

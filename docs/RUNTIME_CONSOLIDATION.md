@@ -27,11 +27,17 @@ After installing both package-local dependency sets, `npm --prefix sdk run clawd
 
 PR #189 is merged at [`cfb3d767`](https://github.com/x402agent/solana-clawd/tree/cfb3d7676f7f5222b4a7de5458483af731f630ef). Its organization check passed; the new build-routing matrix was queued at review time. The separate offline smoke workflow compares actual compiled presentational components on both React/Ink versions using synthetic text, multiline input and command suggestions. It also exercises the shared pinned better-sqlite3 11.10.0 addon with an in-memory transaction and rollback. The initial dependency install continues to disable lifecycle hooks; a subsequent scoped rebuild explicitly permits only the pinned SQLite addon install script after checking its version and script. Installation/rebuild may fetch public packages or native binaries. The smoke process receives a fresh HOME and minimal environment and never imports or launches the agent entrypoint, calls providers, connects to MCP or runs trading tools. This is a targeted smoke test, not full interactive CLI parity, offline network enforcement or security certification.
 
+## Canonical startup routing (after PR #190)
+
+[Build routing 49386411674](https://github.com/x402agent/solana-clawd/actions/runs/49386411674) and [offline smoke 49386917442](https://github.com/x402agent/solana-clawd/actions/runs/49386917442) passed both variants. PR #190 is merged at [`f89c05a2`](https://github.com/x402agent/solana-clawd/tree/f89c05a2abb190049db902417a688bcc8c848acf). The SDK monorepo `clawd:start` and `clawd:dev` scripts now target the root runtime; the legacy variants remain available via `clawd:start:legacy` and `clawd:dev:legacy`. The development scripts use the installed local package dev command rather than npx resolution. The canonical commands use the canonical package working directory, so package-relative configuration and files must be reviewed before use; no legacy credential or settings files are copied. Standalone SDK checkouts should use the explicit legacy scripts. Build outputs remain dual during transition.
+
+The routing regression creates disposable inert stub entrypoints, runs the actual npm script strings, and checks working directory and argument forwarding without importing either real runtime. This is command routing verification, not an authorization or full interactive runtime test. No automatic fallback to the legacy runtime is performed. No real startup is run in CI.
+
 ## Release gates
 
 - Independent compile results for both variants: passed for PR #188; retain the check on subsequent changes.
-- Obtain successful offline terminal and native SQLite smoke results for both variants; then review remaining interactive CLI and package consumer compatibility.
-- Verify distribution and standalone SDK requirements before migrating defaults or removing nested code.
+- Offline terminal and native SQLite smoke results: passed for PR #190; retain the check. Full interactive CLI and package consumer compatibility remain open.
+- Validate startup routing fixtures and standalone SDK compatibility before retiring nested code.
 - Keep perps version reconciliation separate.
 
 No agent execution, provider requests, wallet operations, publishing or deployments are part of the compile workflow.
