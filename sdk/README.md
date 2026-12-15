@@ -823,3 +823,7 @@ SOLANA_TRACKER_API_KEY=   # SolanaTracker for trending tokens
 **OpenClawd Framework** — MIT License — built by [8bit](https://x.com/clawddevs)
 
 </div>
+
+## npm release candidate scope
+
+The isolated npm source archive intentionally excludes directories matched by the repository's `x402/ export-ignore` policy. The broken `./services/x402/index.js` and `./services/x402/types.js` subpaths are removed from the next release candidate; they are not available from this packed surface. This is an export compatibility change, not a payment implementation change. Preserve the existing archive exclusion policy. A new reviewed version is required before publication.
