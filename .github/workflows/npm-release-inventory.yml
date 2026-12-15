@@ -6,6 +6,13 @@ on:
       - 'docs/npm-release-evidence.md'
       - '**/package.json'
       - '.github/workflows/npm-release-inventory.yml'
+  push:
+    branches: [newnew]
+    paths:
+      - 'scripts/npm-release-inventory.mjs'
+      - 'docs/npm-release-evidence.md'
+      - '**/package.json'
+      - '.github/workflows/npm-release-inventory.yml'
   workflow_dispatch:
     inputs:
       strict:
@@ -37,8 +44,24 @@ jobs:
           if [ "$STRICT" = true ]; then
             node scripts/npm-release-inventory.mjs --strict > "$RUNNER_TEMP/npm-registry.json"
           else
-            node scripts/npm-release-inventory.mjs > "$RUNNER_TEMP/npm-registry.json"
+            node scripts/npm-release-inventory.mjs --require-registry > "$RUNNER_TEMP/npm-registry.json"
           fi
+      - name: Summarize registry reconciliation
+        if: always()
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync, appendFileSync } from 'node:fs';
+          import path from 'node:path';
+          const report = JSON.parse(readFileSync(path.join(process.env.RUNNER_TEMP, 'npm-registry.json'), 'utf8'));
+          const safe = v => String(v ?? '—').replace(/[^a-zA-Z0-9@._/+:-]/g, '?');
+          const lines = ['## npm reconciliation (metadata only)', '', 'Inventory commit: ' + safe(report.commit), '',
+            '| Package | Source | Registry latest | Status | Latest gitHead |',
+            '| --- | --- | --- | --- | --- |'];
+          for (const p of report.packages) lines.push('| ' + [p.name, p.version, p.latest, p.status, p.latestEvidence?.gitHead].map(safe).join(' | ') + ' |');
+          lines.push('', 'A green inventory does not mean release readiness or verified provenance.');
+          appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n');
+          NODE
       - uses: actions/upload-artifact@v4
         if: always()
         with:

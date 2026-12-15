@@ -4,7 +4,7 @@ Baseline reviewed: `a9c377c487129defd943e7a6c9bbdc14bb960359` on `newnew` (2026-
 
 ## Known blockers
 
-- Root manifest is `solana-clawd@1.7.0`. Live npm version, dist-tags, ownership, integrity and provenance could not be confirmed in the review environment.
+- Root manifest is `solana-clawd@1.7.0`; the first live inventory found npm latest 1.8.2. Registry ownership and independently verified provenance remain unconfirmed.
 - `packages/clawd-perps` is 1.5.0, while `sdk/packages/clawd-perps` is 1.0.0; the duplicate publishing surfaces need an explicit canonical source.
 - Several manifests point to a website or a different repository, have missing source-directory metadata, or lack an explicit pack allowlist. Confirm ownership and licensing before changing metadata or publishing. Do not republish vendored or separately maintained projects.
 - Existing isolated distribution CI covers some runtime/SDK/wallet surfaces, not every package. Existing Lean kernel workflows cover specific attestation and wallet-policy models, not universal TypeScript/runtime correctness.
@@ -36,4 +36,21 @@ The strict mode checks candidate source metadata, exact registry version, latest
 - **Kernel checked:** a named Lean theorem has a checked proof with its assumptions documented.
 - **Runtime refinement verified:** the implementation is proved to satisfy the model under stated assumptions. Passing tests, metadata and provenance cannot substitute for this.
 
-Existing workflows: `runtime-package-distribution.yml`, `sdk-wallet-distribution.yml`, `attestation-lean-kernel.yml`, `wallet-lean-kernel.yml`. The new inventory workflow is read-only and does not publish. Maintainer review and live registry evidence are outstanding.
+Existing workflows: `runtime-package-distribution.yml`, `sdk-wallet-distribution.yml`, `attestation-lean-kernel.yml`, `wallet-lean-kernel.yml`. The new inventory workflow is read-only and does not publish. Maintainer review and independent artifact verification are outstanding.
+
+## First live registry reconciliation (2026-12-15)
+
+Source: [inventory run 49614334946](https://github.com/x402agent/solana-clawd/actions/runs/49614334946), artifact 16914009118; downloaded ZIP SHA-256 independently matched GitHub: `eeceed180e6b17d230d8ec6aa57e1dd6299b1da0ab747fca07d46c6c1aa2e45f`. The report records clean PR test-merge commit `1f685d7f7fbccabfa23cd68234322ff6463f6a22`, not the final merge SHA. Do not treat this as a newnew release receipt.
+
+Of 20 candidates, nine exact source versions exist, one source version is absent from an existing package, and ten package endpoints returned 404. None of the nine exact versions included attestation metadata. These are observations, not claims of registry ownership or cryptographic provenance.
+
+| Candidate | Source | npm latest | Required decision |
+| --- | --- | --- | --- |
+| solana-clawd | 1.7.0 | 1.8.2 | Recover latest source before version bump |
+| @openclawdsolana/clawd | 1.3.0 | 2.0.0 | Recover latest source and reconcile canonical/legacy code |
+| @openclawdsolana/clawd-perps | 1.5.0 | 1.0.0 | Review canonical vs legacy and unpublished candidate |
+| clawd-automaton | 0.2.0 | 0.2.1 | Recover latest source and confirm separately maintained project |
+
+The ten absent endpoints are clawd-perps-aggregator, solana-clawd-mcp, clawd-memory, chat-plugins-gateway, plugin-sdk, x402-client, agent-kit, agent-registry, pump-sdk and x402-agent-kit (scopes as recorded in the inventory). A 404 does not establish availability, ownership, or intent to publish.
+
+The next inventory captures latest-version gitHead, repository and integrity separately from the exact source version. Registry outages now fail CI, while expected unpublished candidates remain reportable. The default-branch push workflow records new evidence after relevant changes. Review latest gitHead against Git history and compare packed bytes before selecting release versions; do not downgrade latest, relabel old code as newer releases, or automatically publish absent names.
