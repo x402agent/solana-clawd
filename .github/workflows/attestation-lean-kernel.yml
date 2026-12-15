@@ -4,6 +4,9 @@ on:
     paths:
       - 'scripts/npm-reproducible-candidate.mjs'
       - '.github/workflows/npm-reproducible-candidates.yml'
+      - '.github/workflows/npm-staged-rc.yml'
+      - 'scripts/npm-stage-release-candidate*.mjs'
+      - 'docs/npm-release-candidate-plan.json'
       - 'attestation/formal_verification/**'
       - 'scripts/attestation-proof-receipt.py'
       - '.github/workflows/attestation-lean-kernel.yml'
@@ -12,6 +15,9 @@ on:
     paths:
       - 'scripts/npm-reproducible-candidate.mjs'
       - '.github/workflows/npm-reproducible-candidates.yml'
+      - '.github/workflows/npm-staged-rc.yml'
+      - 'scripts/npm-stage-release-candidate*.mjs'
+      - 'docs/npm-release-candidate-plan.json'
       - 'attestation/formal_verification/**'
       - 'scripts/attestation-proof-receipt.py'
       - '.github/workflows/attestation-lean-kernel.yml'
