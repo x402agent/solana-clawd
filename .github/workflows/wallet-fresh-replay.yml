@@ -8,6 +8,7 @@ on:
       - '.github/workflows/wallet-fresh-replay.yml'
       - 'packages/agentwallet/lean/WalletPolicy.lean'
   workflow_dispatch:
+  workflow_call:
 permissions:
   contents: read
 jobs:
@@ -31,7 +32,7 @@ jobs:
         run: python3 -m unittest discover -s scripts -p test_wallet_fresh_replay.py
       - name: Replay pinned public source
         run: python3 scripts/wallet-fresh-replay.py "$RUNNER_TEMP/wallet-fresh-replay"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: wallet-fresh-replay-evidence
           path: |
