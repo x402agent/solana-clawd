@@ -1,0 +1,59 @@
+name: Solana Clawd action checks
+on:
+  pull_request:
+    paths:
+      - '.github/actions/solana-clawd/**'
+      - '.github/workflows/solana-clawd-action.yml'
+      - '.github/workflows/wallet-fresh-replay.yml'
+      - 'formal_verification/wallet_replay/**'
+      - 'packages/agentwallet/lean/WalletPolicy.lean'
+      - 'scripts/*wallet*fresh*'
+  workflow_dispatch:
+    inputs:
+      hosted_fixture:
+        description: 'Run the fixed public prover fixture (no uploads or keys)'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - run: node --test .github/actions/solana-clawd/pipeline.test.mjs
+      - uses: ./.github/actions/solana-clawd
+      - if: github.event_name == 'workflow_dispatch' && inputs.hosted_fixture && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+        uses: ./.github/actions/solana-clawd
+        with:
+          mode: public-fixture
+
+  wallet-kernel:
+    # These are checked-in public Lean fixtures, not developer-supplied uploads.
+    uses: ./.github/workflows/wallet-fresh-replay.yml
+  verdict:
+    if: always()
+    needs: [check, wallet-kernel]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Record release status
+        shell: bash
+        env:
+          WALLET_KERNEL: ${{ needs.wallet-kernel.result }}
+          ACTION_CHECK: ${{ needs.check.result }}
+        run: |
+          {
+            printf '## Solana Clawd pipeline result\n\n'
+            printf -- '- Action checks: %s\n' "$ACTION_CHECK"
+            printf -- '- Pinned WalletPolicy Lean replay: %s (scoped model, not executable refinement)\n' "$WALLET_KERNEL"
+            printf -- '- AXIOM admission: pending\n- HADES reproduction: pending\n'
+            printf -- '- Devnet preview: not authorized\n- Release: blocked\n'
+          } >> "$GITHUB_STEP_SUMMARY"
+          test "$WALLET_KERNEL" = success && test "$ACTION_CHECK" = success

@@ -1,0 +1,24 @@
+name: Solana Clawd
+description: Start the Solana Clawd verification pipeline and report which gates are open.
+branding:
+  icon: shield
+  color: purple
+inputs:
+  mode:
+    description: "plan (offline) or public-fixture (prover.lean.trading's fixed public check)"
+    default: plan
+outputs:
+  prover:
+    description: Scoped hosted prover observation
+    value: ${{ steps.pipeline.outputs.prover }}
+  promotion:
+    description: Release decision (blocked in this version)
+    value: ${{ steps.pipeline.outputs.promotion }}
+runs:
+  using: composite
+  steps:
+    - id: pipeline
+      shell: bash
+      env:
+        CLAWD_MODE: ${{ inputs.mode }}
+      run: node "$GITHUB_ACTION_PATH/pipeline.mjs"
