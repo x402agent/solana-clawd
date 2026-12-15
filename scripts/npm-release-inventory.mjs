@@ -21,6 +21,8 @@ const repo = value => (typeof value === 'string' ? value : value?.url ?? '')
 const expectedRepo = 'https://github.com/x402agent/solana-clawd';
 const strict = process.argv.includes('--strict');
 const offline = process.argv.includes('--offline');
+const requireRegistry = process.argv.includes('--require-registry');
+if (requireRegistry && offline) throw new Error('--require-registry requires network access');
 if (strict && offline) throw new Error('--strict requires live registry evidence');
 const commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
 const dirty = !!execFileSync('git', ['status', '--porcelain', '--untracked-files=no'], { cwd: root, encoding: 'utf8' }).trim();
@@ -54,14 +56,24 @@ async function inspect(p) {
     if (!response.ok) throw new Error('registry HTTP ' + response.status);
     const body = await response.json();
     const latest = body['dist-tags']?.latest ?? null;
+    const latestManifest = latest ? body.versions?.[latest] : null;
+    const latestEvidence = latestManifest ? {
+      version: latest,
+      gitHead: latestManifest.gitHead ?? null,
+      repository: repo(latestManifest.repository),
+      repositoryDirectory: typeof latestManifest.repository === 'object' ? latestManifest.repository.directory ?? null : null,
+      integrity: latestManifest.dist?.integrity ?? null,
+      attestations: latestManifest.dist?.attestations ?? null,
+      publishedAt: body.time?.[latest] ?? null,
+    } : null;
     const published = body.versions?.[p.version];
-    if (!published) return { ...p, latest, status: 'source_version_not_published', findings };
+    if (!published) return { ...p, latest, latestEvidence, status: 'source_version_not_published', findings };
     const dist = published.dist ?? {};
     if (latest !== p.version) findings.push('latest_tag_differs');
     if (repo(published.repository) !== expectedRepo) findings.push('published_repository_mismatch');
     if (!dist.integrity) findings.push('integrity_missing');
     if (!dist.attestations?.url) findings.push('attestation_metadata_missing');
-    return { ...p, latest, status: 'version_present', published: {
+    return { ...p, latest, latestEvidence, status: 'version_present', published: {
       repository: repo(published.repository), gitHead: published.gitHead ?? null,
       integrity: dist.integrity ?? null, tarball: dist.tarball ?? null,
       attestations: dist.attestations ?? null, publishedAt: body.time?.[p.version] ?? null,
@@ -77,5 +89,6 @@ const report = { schema: 'clawd-npm-release-inventory/v1', commit, dirty, regist
     'Inventory is an explicit candidate list; vendored projects and other manifests require ownership review.',
     'Formal proof coverage and runtime correspondence require separate receipts.'] };
 console.log(JSON.stringify(report, null, 2));
+if (requireRegistry && packages.some(p => p.status === 'registry_unavailable')) process.exitCode = 1;
 if (strict && (dirty || duplicates.some(d => !d.aligned) ||
     packages.some(p => !p.private && (p.status !== 'version_present' || p.findings.length)))) process.exitCode = 1;
