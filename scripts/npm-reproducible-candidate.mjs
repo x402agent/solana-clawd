@@ -2,9 +2,10 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { candidates, assertLockIdentity } from './npm-candidate-scope.mjs';
 
 const [root, pkg, commit, nodeVersion, npmVersion] = process.argv.slice(2);
-if (!root || !['clawd-sdk', 'clawd-wallet', 'clawd'].includes(pkg) ||
+if (!root || !Object.hasOwn(candidates, pkg) ||
     !/^[a-f0-9]{40}$/.test(commit) || !nodeVersion || !npmVersion) {
   throw new Error('Expected candidate directory, approved package, commit and toolchain versions');
 }
@@ -14,6 +15,7 @@ const inspect = label => {
   const dir = path.join(root, label);
   const manifest = json(path.join(dir, 'source', 'package.json'));
   const lockBytes = readFileSync(path.join(dir, 'source', 'package-lock.json'));
+  assertLockIdentity(manifest, JSON.parse(lockBytes));
   const pack = json(path.join(dir, 'pack.json'));
   if (pack.length !== 1 || pack[0].name !== manifest.name ||
       pack[0].version !== manifest.version) throw new Error('Pack identity mismatch');
@@ -41,7 +43,7 @@ const reproducible = a.name === b.name && a.version === b.version &&
   a.sha256 === b.sha256 && a.integrity === b.integrity && a.bytes === b.bytes &&
   a.lockSha256 === b.lockSha256 && JSON.stringify(a.files) === JSON.stringify(b.files);
 const exportCoverageComplete = a.missingExports.length === 0 && b.missingExports.length === 0;
-const receipt = { schema: 'clawd-npm-reproducibility-candidate/v1', commit, packagePath: 'packages/' + pkg,
+const receipt = { schema: 'clawd-npm-reproducibility-candidate/v1', commit, packagePath: candidates[pkg],
   toolchain: { node: nodeVersion, npm: npmVersion, platform: process.platform, arch: process.arch },
   environment: 'Two separate archived source trees and dependency caches on one GitHub-hosted runner',
   builds: { a, b }, reproducible, exportCoverageComplete, releaseAuthorization: false,

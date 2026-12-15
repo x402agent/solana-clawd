@@ -3,17 +3,18 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
+import { candidates } from './npm-candidate-scope.mjs';
 
 const [root, commit] = process.argv.slice(2);
 assert.ok(root && /^[a-f0-9]{40}$/.test(commit), 'Expected receipt directory and Git SHA');
 const packages = [];
-for (const pkg of ['clawd-sdk', 'clawd-wallet', 'clawd']) {
+for (const pkg of Object.keys(candidates)) {
   const records = ['first', 'second'].map(replica => {
     const raw = readFileSync(path.join(root, 'npm-reproducibility-' + pkg + '-' + replica, 'receipt.json'));
     const receipt = JSON.parse(raw);
     assert.equal(receipt.schema, 'clawd-npm-reproducibility-candidate/v1');
     assert.equal(receipt.commit, commit);
-    assert.equal(receipt.packagePath, 'packages/' + pkg);
+    assert.equal(receipt.packagePath, candidates[pkg]);
     assert.equal(receipt.reproducible, true);
     assert.equal(receipt.exportCoverageComplete, true);
     assert.equal(receipt.releaseAuthorization, false);
@@ -29,7 +30,7 @@ for (const pkg of ['clawd-sdk', 'clawd-wallet', 'clawd']) {
   });
   assert.deepEqual(records[0].receipt.toolchain, records[1].receipt.toolchain, 'Toolchain mismatch');
   assert.deepEqual(records[0].receipt.builds.a, records[1].receipt.builds.a, 'Cross-runner archive mismatch: ' + pkg);
-  packages.push({ packagePath: 'packages/' + pkg, archive: records[0].receipt.builds.a,
+  packages.push({ packagePath: candidates[pkg], archive: records[0].receipt.builds.a,
     receipts: records.map(({replica,receiptSha256}) => ({replica,receiptSha256})), crossRunnerMatch: true });
 }
 console.log(JSON.stringify({schema: 'clawd-npm-cross-runner-candidate/v1', commit, packages,

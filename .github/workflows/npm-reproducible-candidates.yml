@@ -5,6 +5,12 @@ on:
       - 'packages/clawd/**'
       - 'packages/clawd-sdk/**'
       - 'packages/clawd-wallet/**'
+      - 'packages/agentwallet/**'
+      - 'packages/clawd-perps/**'
+      - 'packages/clawd-perps-aggregator/**'
+      - 'sdk/**'
+      - 'tui/**'
+      - 'scripts/npm-candidate-scope*.mjs'
       - 'scripts/npm-reproducible-candidate.mjs'
       - 'scripts/npm-compare-runner-receipts.mjs'
       - '.github/workflows/npm-reproducible-candidates.yml'
@@ -14,6 +20,12 @@ on:
       - 'packages/clawd/**'
       - 'packages/clawd-sdk/**'
       - 'packages/clawd-wallet/**'
+      - 'packages/agentwallet/**'
+      - 'packages/clawd-perps/**'
+      - 'packages/clawd-perps-aggregator/**'
+      - 'sdk/**'
+      - 'tui/**'
+      - 'scripts/npm-candidate-scope*.mjs'
       - 'scripts/npm-reproducible-candidate.mjs'
       - 'scripts/npm-compare-runner-receipts.mjs'
       - '.github/workflows/npm-reproducible-candidates.yml'
@@ -27,7 +39,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        package: [clawd-sdk, clawd-wallet, clawd]
+        package: [clawd-sdk, clawd-wallet, clawd, agentwallet, leviathan, clawd-tui, clawd-perps, clawd-perps-aggregator]
         replica: [first, second]
     env:
       PACKAGE: ${{ matrix.package }}
@@ -42,6 +54,8 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22.16.0'
+      - name: Test lock identity gate
+        run: node --test scripts/npm-candidate-scope.test.mjs
       - name: Build and pack two isolated copies
         shell: bash
         run: |
@@ -50,12 +64,16 @@ jobs:
           test "$(npm --version)" = 10.9.2
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           export SOURCE_DATE_EPOCH="$(git show -s --format=%ct HEAD)"
+          source_path="$(node --input-type=module -e 'import {candidates} from "./scripts/npm-candidate-scope.mjs"; if (!Object.hasOwn(candidates,process.argv[1])) process.exit(1); console.log(candidates[process.argv[1]])' "$PACKAGE")"
+          strip=1
+          if [[ "$source_path" == packages/* ]]; then strip=2; fi
           root="$RUNNER_TEMP/npm-reproduce"
           mkdir -p "$root"
           for label in a b; do
             work="$root/$label"
             mkdir -p "$work/source" "$work/archives" "$work/cache"
-            git archive HEAD "packages/$PACKAGE" | tar -x --strip-components=2 -C "$work/source"
+            git archive HEAD "$source_path" | tar -x --strip-components="$strip" -C "$work/source"
+            node --input-type=module -e 'import {readFileSync} from "node:fs"; import {assertLockIdentity} from "./scripts/npm-candidate-scope.mjs"; const read = name => JSON.parse(readFileSync(process.argv[1]+"/"+name)); assertLockIdentity(read("package.json"),read("package-lock.json"));' "$work/source"
             (
               cd "$work/source"
               rm -rf dist
