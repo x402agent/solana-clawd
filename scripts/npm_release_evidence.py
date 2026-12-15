@@ -103,6 +103,43 @@ def check_proof(kind, p, commit, run_id, attempt):
     require(p["sourceSha256"] and p["artifactSha256"], "Missing proof hashes")
     require(all(valid_digest(x) for x in [*p["sourceSha256"].values(), *p["artifactSha256"].values()]), "Bad proof digest")
 
+PROOF_FILES = {
+    "wallet": {"version.txt", "source.sha256", "build.txt", "axioms.txt", "WalletPolicy.olean"},
+    "attestation": {"version.txt", "cache.txt", "build.txt", "source-check.txt", "axioms.txt"},
+}
+
+def verify_proof_files(kind, raw, receipt):
+    expected = PROOF_FILES[kind]
+    require(set(receipt["artifactSha256"]) == expected, "Wrong proof file inventory")
+    with zipfile.ZipFile(io.BytesIO(raw)) as z:
+        present = {f.filename for f in z.infolist()} & expected
+    # Historical attestation receipts retained only the index and checksum.
+    # Permit that precise legacy case for candidate aggregation, but report it.
+    if kind == "attestation" and not present:
+        return {"status": "receipt_only", "verifiedFiles": [], "missingFiles": sorted(expected),
+                "rawAxiomAudit": "not_available"}
+    require(present == expected, "Incomplete proof file archive")
+    contents = {}
+    for name in sorted(expected):
+        data = member(raw, name)
+        require(sha(data) == receipt["artifactSha256"][name], "Proof file hash mismatch: " + name)
+        contents[name] = data
+    found = {}
+    for line in contents["axioms.txt"].decode("utf8").splitlines():
+        m = re.fullmatch(r"'([^']+)' (?:depends on axioms: \[(.*?)\]|does not depend on any axioms)", line.strip())
+        if not m:
+            continue
+        name, assumptions = m.groups()
+        require(name in THEOREMS[kind] and name not in found, "Unexpected or duplicate theorem audit")
+        axioms = {x.strip() for x in (assumptions or "").split(",") if x.strip()}
+        require(axioms <= ALLOWED_AXIOMS, "Disallowed axiom in retained audit")
+        found[name] = sorted(axioms)
+    require(set(found) == THEOREMS[kind], "Incomplete retained axiom audit")
+    if kind == "attestation":
+        require(found == receipt["axioms"], "Retained audit differs from receipt")
+    return {"status": "retained_files_verified", "verifiedFiles": sorted(expected),
+            "missingFiles": [], "rawAxiomAudit": "passed"}
+
 def check_npm(p, plan, plan_sha, commit):
     require(p["schema"] == "clawd-npm-staged-rc-candidate/v1", "Wrong npm schema")
     require(p["commit"] == commit and p["planSha256"] == plan_sha, "Wrong npm revision or plan")
@@ -151,6 +188,7 @@ def main():
         else:
             require(member(raw, "candidate.sha256").decode().strip() == sha(payload) + "  candidate.json", "Proof checksum mismatch")
             check_proof(kind, receipt, commit, run_id, index["runAttempt"])
+            index["proofFileVerification"] = verify_proof_files(kind, raw, receipt)
             for source, digest in receipt["sourceSha256"].items():
                 require(sha(git("show", f"{commit}:{source}")) == digest, "Proof source digest differs")
         evidence[kind] = {**index, "receiptSha256": sha(payload)}
@@ -166,6 +204,7 @@ def main():
               "hadesReproduction": "pending", "npmOwnership": "unverified",
               "publicationProvenance": "not_established", "releaseAuthorization": False,
               "limitations": ["CI receipt aggregation only; no independent kernel or build replay.",
+                              "Historical attestation archives may retain only the receipt; raw audit availability is explicit.",
                               "Staged versions only; package archives not retained or independently rehashed here.",
                               "No publication, external admission or transaction authorized."]}
     data = (json.dumps(bundle, sort_keys=True, indent=2) + "\n").encode()

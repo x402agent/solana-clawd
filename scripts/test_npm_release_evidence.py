@@ -1,7 +1,7 @@
 import io
 import unittest
 import zipfile
-from npm_release_evidence import member, validate_run, check_proof, REPO, SPECS, THEOREMS
+from npm_release_evidence import member, validate_run, check_proof, verify_proof_files, sha, PROOF_FILES, REPO, SPECS, THEOREMS
 
 COMMIT = "a" * 40
 
@@ -33,6 +33,30 @@ class EvidenceTests(unittest.TestCase):
         for changes in ({"requiredTheorems": []}, {"releaseAuthorization": True}, {"workflowAttempt": "2"}):
             with self.assertRaises(ValueError):
                 check_proof("wallet", {**p, **changes}, COMMIT, "1", "1")
+
+    def test_retained_proof_hashes_and_audit(self):
+        kind = "wallet"
+        files = {name: b"fixture" for name in PROOF_FILES[kind]}
+        files["axioms.txt"] = "\n".join(f"'{name}' does not depend on any axioms" for name in sorted(THEOREMS[kind])).encode()
+        receipt = {"artifactSha256": {name: sha(data) for name, data in files.items()}}
+        def archive(items):
+            buf = io.BytesIO()
+            with zipfile.ZipFile(buf, "w") as z:
+                for name, data in items.items():
+                    z.writestr(name, data)
+            return buf.getvalue()
+        self.assertEqual(verify_proof_files(kind, archive(files), receipt)["rawAxiomAudit"], "passed")
+        with self.assertRaises(ValueError):
+            verify_proof_files(kind, archive({**files, "build.txt": b"changed"}), receipt)
+        with self.assertRaises(ValueError):
+            verify_proof_files(kind, archive({"axioms.txt": files["axioms.txt"]}), receipt)
+        bad = {**files, "axioms.txt": files["axioms.txt"].replace(b"does not depend on any axioms", b"depends on axioms: [sorryAx]", 1)}
+        with self.assertRaises(ValueError):
+            verify_proof_files(kind, archive(bad), {"artifactSha256": {k: sha(v) for k, v in bad.items()}})
+        legacy = {"artifactSha256": {name: "a" * 64 for name in PROOF_FILES["attestation"]}}
+        self.assertEqual(verify_proof_files("attestation", archive({"candidate.json": b"{}"}), legacy)["status"], "receipt_only")
+        with self.assertRaises(ValueError):
+            verify_proof_files("attestation", archive({"axioms.txt": b"partial"}), legacy)
 
 if __name__ == "__main__":
     unittest.main()
