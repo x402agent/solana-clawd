@@ -1,0 +1,33 @@
+name: npm release version proposals
+on:
+  pull_request:
+    paths:
+      - 'docs/npm-release-candidate-plan.json'
+      - 'scripts/npm-version-proposal*.mjs'
+      - 'scripts/npm-candidate-scope.mjs'
+      - '**/package.json'
+      - '.github/workflows/npm-version-proposals.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  proposals:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - run: node --test scripts/npm-version-proposal.test.mjs
+      - name: Check all visible registry versions against proposals
+        run: node scripts/npm-version-proposal.mjs > "$RUNNER_TEMP/npm-version-proposals.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: npm-version-proposal-evidence
+          path: ${{ runner.temp }}/npm-version-proposals.json
+          if-no-files-found: error
+          retention-days: 30

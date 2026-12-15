@@ -1,0 +1,72 @@
+{
+  "schema": "clawd-npm-release-plan/v1",
+  "status": "proposal",
+  "releaseAuthorization": false,
+  "proposedDistTag": "next",
+  "sourceBaseline": "f6d0062885d87b582d8cc4cdddd76aafa946b158",
+  "buildEvidence": {
+    "runId": 49618976645,
+    "artifactId": 16917939151,
+    "artifactZipSha256": "c75d36fba90d331ad320e1c2d7d1ae09514461f6a73e1d883411185732876e1d",
+    "commit": "7a8509be294c39d8c8ff98525c0cc32c264b31c4",
+    "scope": "eight packages; separate GitHub runner jobs; old source versions only"
+  },
+  "candidates": [
+    {
+      "path": "packages/clawd-sdk",
+      "name": "@openclawdsolana/clawd-sdk",
+      "sourceVersion": "0.1.0",
+      "proposedVersion": "0.2.0-rc.1",
+      "reason": "standard candidate; repository metadata missing"
+    },
+    {
+      "path": "packages/clawd-wallet",
+      "name": "@openclawdsolana/clawd-wallet",
+      "sourceVersion": "1.0.0",
+      "proposedVersion": "2.0.0-rc.1",
+      "reason": "removed missing React export; breaking change"
+    },
+    {
+      "path": "packages/clawd",
+      "name": "@openclawdsolana/clawd",
+      "sourceVersion": "1.3.0",
+      "proposedVersion": "3.0.0-rc.1",
+      "reason": "registry latest 2.0.0 source unresolved; explicit lineage review required"
+    },
+    {
+      "path": "packages/agentwallet",
+      "name": "agentwallet-vault",
+      "sourceVersion": "0.1.0",
+      "proposedVersion": "0.2.0-rc.1",
+      "reason": "historical repository mismatch; ownership review required"
+    },
+    {
+      "path": "sdk",
+      "name": "@openclawdsolana/leviathan",
+      "sourceVersion": "0.2.0",
+      "proposedVersion": "0.3.0-rc.1",
+      "reason": "removed unavailable x402 exports; pre-1.0 breaking change"
+    },
+    {
+      "path": "tui",
+      "name": "@openclawdsolana/clawd-tui",
+      "sourceVersion": "1.2.1",
+      "proposedVersion": "1.3.0-rc.1",
+      "reason": "historical name/version mismatch; lineage review required"
+    },
+    {
+      "path": "packages/clawd-perps",
+      "name": "@openclawdsolana/clawd-perps",
+      "sourceVersion": "1.5.0",
+      "proposedVersion": "1.5.1-rc.1",
+      "reason": "legacy mirror version differs; canonical-only publishing review"
+    },
+    {
+      "path": "packages/clawd-perps-aggregator",
+      "name": "@openclawdsolana/clawd-perps-aggregator",
+      "sourceVersion": "0.2.0",
+      "proposedVersion": "0.2.1-rc.1",
+      "reason": "registry name not found; first-publish ownership and scope review"
+    }
+  ]
+}
