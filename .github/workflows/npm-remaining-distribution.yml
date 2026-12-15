@@ -1,0 +1,108 @@
+name: Remaining npm distribution preflight
+on:
+  pull_request:
+    paths:
+      - 'package.json'
+      - 'package-lock.json'
+      - 'packages/cli-standalone/**'
+      - 'mcp/**'
+      - 'automaton-main/package.json'
+      - 'automaton-main/pnpm-lock.yaml'
+      - 'scripts/npm-workspace-preflight.mjs'
+      - 'scripts/npm-candidate-scope.mjs'
+      - '.github/workflows/npm-remaining-distribution.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  workspace:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - name: Report root and standalone lock drift
+        run: node scripts/npm-workspace-preflight.mjs > "$RUNNER_TEMP/workspace-preflight.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: npm-workspace-preflight
+          path: ${{ runner.temp }}/workspace-preflight.json
+          if-no-files-found: error
+  standalone:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - name: Generate isolated lock candidate without changing repository
+        run: |
+          set -euo pipefail
+          test "$(npm --version)" = 10.9.2
+          work="$RUNNER_TEMP/standalone-candidate"
+          mkdir -p "$work"
+          git archive HEAD packages/cli-standalone | tar -x --strip-components=2 -C "$work"
+          (
+            cd "$work"
+            npm install --package-lock-only --workspaces=false --ignore-scripts --legacy-peer-deps --no-audit --no-fund
+          )
+          node --input-type=module -e 'import {readFileSync} from "node:fs"; import {assertLockIdentity} from "./scripts/npm-candidate-scope.mjs"; const read=n=>JSON.parse(readFileSync(process.argv[1]+"/"+n)); assertLockIdentity(read("package.json"),read("package-lock.json"));' "$work"
+          git show HEAD:packages/cli-standalone/package.json | cmp - "$work/package.json"
+      - name: Preserve generated lock for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: standalone-lock-candidate
+          path: ${{ runner.temp }}/standalone-candidate/package-lock.json
+          if-no-files-found: error
+      - name: Check prebuilt distribution without starting CLI
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/standalone-candidate"
+          npm ci --workspaces=false --ignore-scripts --legacy-peer-deps --no-audit --no-fund
+          find . -path ./node_modules -prune -o -type f -name '*.js' -print0 | xargs -0 -r -n 1 node --check
+          npm pack --dry-run --ignore-scripts --workspaces=false --json > "$RUNNER_TEMP/standalone-pack.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: standalone-prebuilt-pack-inventory
+          path: ${{ runner.temp }}/standalone-pack.json
+          if-no-files-found: error
+  mcp:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - name: Compile isolated MCP source and inspect candidate package
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/mcp-candidate"
+          mkdir -p "$work"
+          git archive HEAD mcp/package.json mcp/package-lock.json mcp/tsconfig.json mcp/src mcp/README.md | tar -x --strip-components=1 -C "$work"
+          node --input-type=module -e 'import {readFileSync} from "node:fs"; import {assertLockIdentity} from "./scripts/npm-candidate-scope.mjs"; const read=n=>JSON.parse(readFileSync(process.argv[1]+"/"+n)); assertLockIdentity(read("package.json"),read("package-lock.json"));' "$work"
+          (
+            cd "$work"
+            npm ci --workspaces=false --ignore-scripts --legacy-peer-deps --no-audit --no-fund
+            npm run build --ignore-scripts --workspaces=false
+            node --check dist/index.js
+            node --check dist/http.js
+            npm pkg set 'files[0]=dist' 'files[1]=README.md' --workspaces=false
+            npm pack --dry-run --ignore-scripts --workspaces=false --json > "$RUNNER_TEMP/mcp-pack.json"
+          )
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mcp-isolated-pack-candidate
+          path: |
+            ${{ runner.temp }}/mcp-pack.json
+            ${{ runner.temp }}/mcp-candidate/package.json
+          if-no-files-found: error
