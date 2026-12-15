@@ -60,5 +60,10 @@ jobs:
           path: |
             ${{ runner.temp }}/attestation-lean/candidate.json
             ${{ runner.temp }}/attestation-lean/candidate.sha256
+            ${{ runner.temp }}/attestation-lean/version.txt
+            ${{ runner.temp }}/attestation-lean/cache.txt
+            ${{ runner.temp }}/attestation-lean/build.txt
+            ${{ runner.temp }}/attestation-lean/source-check.txt
+            ${{ runner.temp }}/attestation-lean/axioms.txt
           if-no-files-found: error
           retention-days: 14
