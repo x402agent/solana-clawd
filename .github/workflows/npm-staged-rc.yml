@@ -1,0 +1,154 @@
+name: npm staged prerelease reproducibility
+on:
+  pull_request:
+    paths:
+      - 'packages/clawd/**'
+      - 'packages/clawd-sdk/**'
+      - 'packages/clawd-wallet/**'
+      - 'packages/agentwallet/**'
+      - 'packages/clawd-perps/**'
+      - 'packages/clawd-perps-aggregator/**'
+      - 'sdk/**'
+      - 'tui/**'
+      - 'scripts/npm-candidate-scope*.mjs'
+      - 'scripts/npm-reproducible-candidate.mjs'
+      - 'scripts/npm-compare-runner-receipts.mjs'
+      - '.github/workflows/npm-staged-rc.yml'
+      - 'scripts/npm-stage-release-candidate*.mjs'
+      - 'scripts/npm-version-proposal*.mjs'
+      - 'docs/npm-release-candidate-plan.json'
+  push:
+    branches: [newnew]
+    paths:
+      - 'packages/clawd/**'
+      - 'packages/clawd-sdk/**'
+      - 'packages/clawd-wallet/**'
+      - 'packages/agentwallet/**'
+      - 'packages/clawd-perps/**'
+      - 'packages/clawd-perps-aggregator/**'
+      - 'sdk/**'
+      - 'tui/**'
+      - 'scripts/npm-candidate-scope*.mjs'
+      - 'scripts/npm-reproducible-candidate.mjs'
+      - 'scripts/npm-compare-runner-receipts.mjs'
+      - '.github/workflows/npm-staged-rc.yml'
+      - 'scripts/npm-stage-release-candidate*.mjs'
+      - 'scripts/npm-version-proposal*.mjs'
+      - 'docs/npm-release-candidate-plan.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  registry:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - run: node --test scripts/npm-version-proposal.test.mjs scripts/npm-stage-release-candidate.test.mjs
+      - run: node scripts/npm-version-proposal.mjs > "$RUNNER_TEMP/rc-versions.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: npm-rc-registry-proposals
+          path: ${{ runner.temp }}/rc-versions.json
+          if-no-files-found: error
+  reproduce:
+    needs: registry
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [clawd-sdk, clawd-wallet, clawd, agentwallet, leviathan, clawd-tui, clawd-perps, clawd-perps-aggregator]
+        replica: [first, second]
+    env:
+      PACKAGE: ${{ matrix.package }}
+      TZ: UTC
+      LC_ALL: C.UTF-8
+      CLAWD_GATEWAY_NO_POSTINSTALL: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          submodules: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - name: Test lock identity gate
+        run: node --test scripts/npm-candidate-scope.test.mjs
+      - name: Build and pack two isolated copies
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node --version)" = v22.16.0
+          test "$(npm --version)" = 10.9.2
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          export SOURCE_DATE_EPOCH="$(git show -s --format=%ct HEAD)"
+          source_path="$(node --input-type=module -e 'import {candidates} from "./scripts/npm-candidate-scope.mjs"; if (!Object.hasOwn(candidates,process.argv[1])) process.exit(1); console.log(candidates[process.argv[1]])' "$PACKAGE")"
+          strip=1
+          if [[ "$source_path" == packages/* ]]; then strip=2; fi
+          root="$RUNNER_TEMP/npm-reproduce"
+          mkdir -p "$root"
+          for label in a b; do
+            work="$root/$label"
+            mkdir -p "$work/source" "$work/archives" "$work/cache"
+            git archive HEAD "$source_path" | tar -x --strip-components="$strip" -C "$work/source"
+            node --input-type=module -e 'import {readFileSync} from "node:fs"; import {assertLockIdentity} from "./scripts/npm-candidate-scope.mjs"; const read = name => JSON.parse(readFileSync(process.argv[1]+"/"+name)); assertLockIdentity(read("package.json"),read("package-lock.json"));' "$work/source"
+            node scripts/npm-stage-release-candidate.mjs stage "$work/source" "$PACKAGE"
+            (
+              cd "$work/source"
+              rm -rf dist
+              export npm_config_cache="$work/cache"
+              npm ci --workspaces=false --ignore-scripts --legacy-peer-deps --no-audit --no-fund
+              npm --workspaces=false run build --ignore-scripts
+              npm pack --ignore-scripts --workspaces=false --json --pack-destination "$work/archives" > "$work/pack.json"
+            )
+          done
+      - name: Compare exact packed bytes and export coverage
+        run: |
+          node scripts/npm-reproducible-candidate.mjs "$RUNNER_TEMP/npm-reproduce" "$PACKAGE" "$GITHUB_SHA" "$(node --version)" "$(npm --version)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: npm-reproducibility-${{ matrix.package }}-${{ matrix.replica }}
+          path: |
+            ${{ runner.temp }}/npm-reproduce/receipt.json
+            ${{ runner.temp }}/npm-reproduce/a/pack.json
+            ${{ runner.temp }}/npm-reproduce/b/pack.json
+            ${{ runner.temp }}/npm-reproduce/a/stage.json
+            ${{ runner.temp }}/npm-reproduce/b/stage.json
+          if-no-files-found: error
+          retention-days: 30
+
+  compare:
+    needs: reproduce
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: npm-reproducibility-*
+          path: ${{ runner.temp }}/repro-receipts
+          merge-multiple: false
+      - name: Compare distinct runner jobs
+        run: node scripts/npm-compare-runner-receipts.mjs "$RUNNER_TEMP/repro-receipts" "$GITHUB_SHA" > "$RUNNER_TEMP/cross-runner-receipt.json"
+      - name: Bind cross-runner receipts to the staged release plan
+        run: node scripts/npm-stage-release-candidate.mjs verify "$RUNNER_TEMP/cross-runner-receipt.json" "$RUNNER_TEMP/repro-receipts" > "$RUNNER_TEMP/staged-rc-receipt.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: npm-staged-rc-evidence
+          path: |
+            ${{ runner.temp }}/cross-runner-receipt.json
+            ${{ runner.temp }}/staged-rc-receipt.json
+          if-no-files-found: error
+          retention-days: 30
