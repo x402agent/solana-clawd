@@ -58,14 +58,6 @@
       "types": "./dist/helius/index.d.ts",
       "default": "./dist/helius/index.js"
     },
-    "./services/x402/index.js": {
-      "types": "./dist/services/x402/index.d.ts",
-      "default": "./dist/services/x402/index.js"
-    },
-    "./services/x402/types.js": {
-      "types": "./dist/services/x402/types.d.ts",
-      "default": "./dist/services/x402/types.js"
-    },
     "./skills/index.js": {
       "types": "./dist/skills/index.d.ts",
       "default": "./dist/skills/index.js"
