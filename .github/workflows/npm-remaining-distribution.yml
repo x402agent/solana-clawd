@@ -42,23 +42,20 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22.16.0'
-      - name: Generate isolated lock candidate without changing repository
+      - name: Validate committed standalone lock without regeneration
         run: |
           set -euo pipefail
           test "$(npm --version)" = 10.9.2
           work="$RUNNER_TEMP/standalone-candidate"
           mkdir -p "$work"
           git archive HEAD packages/cli-standalone | tar -x --strip-components=2 -C "$work"
-          (
-            cd "$work"
-            npm install --package-lock-only --workspaces=false --ignore-scripts --legacy-peer-deps --no-audit --no-fund
-          )
+          git show HEAD:packages/cli-standalone/package-lock.json | cmp - "$work/package-lock.json"
           node --input-type=module -e 'import {readFileSync} from "node:fs"; import {assertLockIdentity} from "./scripts/npm-candidate-scope.mjs"; const read=n=>JSON.parse(readFileSync(process.argv[1]+"/"+n)); assertLockIdentity(read("package.json"),read("package-lock.json"));' "$work"
           git show HEAD:packages/cli-standalone/package.json | cmp - "$work/package.json"
-      - name: Preserve generated lock for review
+      - name: Preserve exact committed lock for review
         uses: actions/upload-artifact@v4
         with:
-          name: standalone-lock-candidate
+          name: standalone-committed-lock
           path: ${{ runner.temp }}/standalone-candidate/package-lock.json
           if-no-files-found: error
       - name: Check prebuilt distribution without starting CLI
@@ -66,6 +63,7 @@ jobs:
           set -euo pipefail
           cd "$RUNNER_TEMP/standalone-candidate"
           npm ci --workspaces=false --ignore-scripts --legacy-peer-deps --no-audit --no-fund
+          git -C "$GITHUB_WORKSPACE" show HEAD:packages/cli-standalone/package-lock.json | cmp - package-lock.json
           find . -path ./node_modules -prune -o -type f -name '*.js' -print0 | xargs -0 -r -n 1 node --check
           npm pack --dry-run --ignore-scripts --workspaces=false --json > "$RUNNER_TEMP/standalone-pack.json"
       - uses: actions/upload-artifact@v4
