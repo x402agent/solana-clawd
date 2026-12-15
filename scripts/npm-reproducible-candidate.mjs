@@ -51,5 +51,5 @@ const receipt = { schema: 'clawd-npm-reproducibility-candidate/v1', commit, pack
 writeFileSync(path.join(root, 'receipt.json'), JSON.stringify(receipt, null, 2) + '\n');
 console.log(JSON.stringify({ package: a.name, reproducible, exportCoverageComplete,
   missingExports: a.missingExports, sha256: a.sha256 }, null, 2));
-if (!reproducible) process.exitCode = 1;
-if (!exportCoverageComplete) console.warn('Release blocker: missing packed export targets');
+if (!reproducible || !exportCoverageComplete) process.exitCode = 1;
+if (!exportCoverageComplete) console.error('Release blocker: missing packed export targets');

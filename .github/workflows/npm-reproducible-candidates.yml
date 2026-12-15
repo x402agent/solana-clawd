@@ -6,6 +6,7 @@ on:
       - 'packages/clawd-sdk/**'
       - 'packages/clawd-wallet/**'
       - 'scripts/npm-reproducible-candidate.mjs'
+      - 'scripts/npm-compare-runner-receipts.mjs'
       - '.github/workflows/npm-reproducible-candidates.yml'
   push:
     branches: [newnew]
@@ -14,6 +15,7 @@ on:
       - 'packages/clawd-sdk/**'
       - 'packages/clawd-wallet/**'
       - 'scripts/npm-reproducible-candidate.mjs'
+      - 'scripts/npm-compare-runner-receipts.mjs'
       - '.github/workflows/npm-reproducible-candidates.yml'
   workflow_dispatch:
 permissions:
@@ -26,6 +28,7 @@ jobs:
       fail-fast: false
       matrix:
         package: [clawd-sdk, clawd-wallet, clawd]
+        replica: [first, second]
     env:
       PACKAGE: ${{ matrix.package }}
       TZ: UTC
@@ -68,10 +71,35 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: npm-reproducibility-${{ matrix.package }}
+          name: npm-reproducibility-${{ matrix.package }}-${{ matrix.replica }}
           path: |
             ${{ runner.temp }}/npm-reproduce/receipt.json
             ${{ runner.temp }}/npm-reproduce/a/pack.json
             ${{ runner.temp }}/npm-reproduce/b/pack.json
+          if-no-files-found: error
+          retention-days: 30
+
+  compare:
+    needs: reproduce
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: npm-reproducibility-*
+          path: ${{ runner.temp }}/repro-receipts
+          merge-multiple: false
+      - name: Compare distinct runner jobs
+        run: node scripts/npm-compare-runner-receipts.mjs "$RUNNER_TEMP/repro-receipts" "$GITHUB_SHA" > "$RUNNER_TEMP/cross-runner-receipt.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: npm-cross-runner-evidence
+          path: ${{ runner.temp }}/cross-runner-receipt.json
           if-no-files-found: error
           retention-days: 30

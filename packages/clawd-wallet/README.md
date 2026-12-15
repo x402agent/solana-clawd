@@ -17,6 +17,10 @@ npm install @openclawdsolana/clawd-wallet
 
 ---
 
+## Supported imports
+
+The root package import is supported. The previously declared `@openclawdsolana/clawd-wallet/react` entry point had no implementation or emitted files and is removed from the release candidate. No React adapter is shipped. This is a package export compatibility change; release it only under a new reviewed version. Do not interpret the removal as a new React integration.
+
 ## What's inside
 
 | Export | Description |
