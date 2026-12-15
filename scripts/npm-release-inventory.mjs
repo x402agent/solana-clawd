@@ -63,6 +63,7 @@ async function inspect(p) {
       repository: repo(latestManifest.repository),
       repositoryDirectory: typeof latestManifest.repository === 'object' ? latestManifest.repository.directory ?? null : null,
       integrity: latestManifest.dist?.integrity ?? null,
+      tarball: latestManifest.dist?.tarball ?? null,
       attestations: latestManifest.dist?.attestations ?? null,
       publishedAt: body.time?.[latest] ?? null,
     } : null;
