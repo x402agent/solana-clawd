@@ -45,8 +45,7 @@ for (const rel of a.files) {
     readFileSync(path.join(b.dir, 'dist', rel)), 'different emitted bytes: ' + rel);
 }
 assert.deepEqual(a.missing, b.missing, 'different export coverage');
-const known = name === 'clawd-wallet' ? ['dist/react/index.d.ts', 'dist/react/index.js'] : [];
-for (const rel of a.missing) assert.ok(known.includes(rel), 'unrecognized missing export: ' + rel);
+assert.deepEqual(a.missing, [], 'Missing packed export targets');
 console.log(JSON.stringify({
   package: name, identicalOutputFiles: a.files.length,
   canonicalOnlyPackPaths: [...a.packed].filter(p => !b.packed.has(p)).sort(),
@@ -55,4 +54,3 @@ console.log(JSON.stringify({
   exportCoverageComplete: a.missing.length === 0,
   retirementAuthorized: false
 }, null, 2));
-if (a.missing.length) console.log('::warning::Known wallet React export gap remains a distribution retirement blocker.');
