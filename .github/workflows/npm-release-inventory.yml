@@ -1,0 +1,49 @@
+name: npm release inventory
+on:
+  pull_request:
+    paths:
+      - 'scripts/npm-release-inventory.mjs'
+      - 'docs/npm-release-evidence.md'
+      - '**/package.json'
+      - '.github/workflows/npm-release-inventory.yml'
+  workflow_dispatch:
+    inputs:
+      strict:
+        description: 'Require already-published candidate versions and metadata'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          submodules: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - name: Check inventory syntax and local manifests
+        run: |
+          node --check scripts/npm-release-inventory.mjs
+          node scripts/npm-release-inventory.mjs --offline > "$RUNNER_TEMP/npm-local.json"
+      - name: Read public registry metadata
+        env:
+          STRICT: ${{ inputs.strict }}
+        run: |
+          if [ "$STRICT" = true ]; then
+            node scripts/npm-release-inventory.mjs --strict > "$RUNNER_TEMP/npm-registry.json"
+          else
+            node scripts/npm-release-inventory.mjs > "$RUNNER_TEMP/npm-registry.json"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: npm-release-inventory
+          path: |
+            ${{ runner.temp }}/npm-local.json
+            ${{ runner.temp }}/npm-registry.json
+          if-no-files-found: error
