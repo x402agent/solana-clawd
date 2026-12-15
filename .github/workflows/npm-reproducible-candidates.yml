@@ -1,0 +1,77 @@
+name: npm reproducible build candidates
+on:
+  pull_request:
+    paths:
+      - 'packages/clawd/**'
+      - 'packages/clawd-sdk/**'
+      - 'packages/clawd-wallet/**'
+      - 'scripts/npm-reproducible-candidate.mjs'
+      - '.github/workflows/npm-reproducible-candidates.yml'
+  push:
+    branches: [newnew]
+    paths:
+      - 'packages/clawd/**'
+      - 'packages/clawd-sdk/**'
+      - 'packages/clawd-wallet/**'
+      - 'scripts/npm-reproducible-candidate.mjs'
+      - '.github/workflows/npm-reproducible-candidates.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  reproduce:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [clawd-sdk, clawd-wallet, clawd]
+    env:
+      PACKAGE: ${{ matrix.package }}
+      TZ: UTC
+      LC_ALL: C.UTF-8
+      CLAWD_GATEWAY_NO_POSTINSTALL: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          submodules: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - name: Build and pack two isolated copies
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node --version)" = v22.16.0
+          test "$(npm --version)" = 10.9.2
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          export SOURCE_DATE_EPOCH="$(git show -s --format=%ct HEAD)"
+          root="$RUNNER_TEMP/npm-reproduce"
+          mkdir -p "$root"
+          for label in a b; do
+            work="$root/$label"
+            mkdir -p "$work/source" "$work/archives" "$work/cache"
+            git archive HEAD "packages/$PACKAGE" | tar -x --strip-components=2 -C "$work/source"
+            (
+              cd "$work/source"
+              rm -rf dist
+              export npm_config_cache="$work/cache"
+              npm ci --workspaces=false --ignore-scripts --legacy-peer-deps --no-audit --no-fund
+              npm --workspaces=false run build --ignore-scripts
+              npm pack --ignore-scripts --workspaces=false --json --pack-destination "$work/archives" > "$work/pack.json"
+            )
+          done
+      - name: Compare exact packed bytes and export coverage
+        run: |
+          node scripts/npm-reproducible-candidate.mjs "$RUNNER_TEMP/npm-reproduce" "$PACKAGE" "$GITHUB_SHA" "$(node --version)" "$(npm --version)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: npm-reproducibility-${{ matrix.package }}
+          path: |
+            ${{ runner.temp }}/npm-reproduce/receipt.json
+            ${{ runner.temp }}/npm-reproduce/a/pack.json
+            ${{ runner.temp }}/npm-reproduce/b/pack.json
+          if-no-files-found: error
+          retention-days: 30
