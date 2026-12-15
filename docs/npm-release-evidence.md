@@ -54,3 +54,19 @@ Of 20 candidates, nine exact source versions exist, one source version is absent
 The ten absent endpoints are clawd-perps-aggregator, solana-clawd-mcp, clawd-memory, chat-plugins-gateway, plugin-sdk, x402-client, agent-kit, agent-registry, pump-sdk and x402-agent-kit (scopes as recorded in the inventory). A 404 does not establish availability, ownership, or intent to publish.
 
 The next inventory captures latest-version gitHead, repository and integrity separately from the exact source version. Registry outages now fail CI, while expected unpublished candidates remain reportable. The default-branch push workflow records new evidence after relevant changes. Review latest gitHead against Git history and compare packed bytes before selecting release versions; do not downgrade latest, relabel old code as newer releases, or automatically publish absent names.
+
+## Published source recovery (2026-12-15)
+
+Second inventory: [run 49614708883](https://github.com/x402agent/solana-clawd/actions/runs/49614708883), artifact 16915436566, verified ZIP SHA-256 `6213babaa6d32dcbf116a34eec6858384a30caf85ae642153d5c77c303cb45eb`. The clean inventory was generated at PR test-merge commit `5ea5088be381997fbd75511e4d2fe52b62788042`. PR #210 subsequently merged at `901f19352e7ca3ec2a62165a8c424dcff68e7983`.
+
+| Registry package | Claimed gitHead | Source recovery |
+| --- | --- | --- |
+| solana-clawd@1.8.2 | b32a224a4b1f3b2701a19b040c409d7a34acb82f | Commit resolves in this repo; package.json still declares 1.7.0 |
+| @openclawdsolana/clawd@2.0.0 | b7433fb90b1b980fc9350a534f612b9f7ac36d54 | Registry names solizardking/solanaclawd; historical manifest not retrieved |
+| clawd-automaton@0.2.1 | 161d46ce8e91141328b74fbcd6c522882723385d | Claimed commit not resolved in this repo |
+| @openclawdsolana/clawd-perps@1.0.0 | d07ca2a009f5294d2d2d4eabfe2a4c0d93ea9df5 | Claimed commit not resolved in this repo; also reported by SDK, wallet and standalone |
+| @openclawdsolana/clawd-tui@1.2.1 | 4c447ad50a96b20bcc41034dbb5e714a809b9c6f | Commit resolves; tui/package.json declares @solanaclawd/tui@1.1.0 |
+
+A source manifest mismatch may reflect an uncommitted publish-time version change or different build input; it does not establish wrongdoing. Recover original publish logs and build inputs. Do not treat a registry gitHead as authenticated source correspondence.
+
+The archive integrity workflow now streams exact-source and latest registry archives (deduplicated per package/version), checks SHA-512 SRI, and records SHA-256 and size without installing, extracting or executing package contents. This establishes only byte agreement with registry metadata, not reproducibility or authenticated provenance. The checker rejects non-registry URLs, redirects, missing SRI, oversized responses and mismatched bytes. Unavailable metadata remains a blocker. A separate independent rebuild and source comparison is required before release.
