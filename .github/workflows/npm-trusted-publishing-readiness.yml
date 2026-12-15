@@ -1,0 +1,33 @@
+name: npm trusted publishing readiness
+on:
+  pull_request:
+    paths:
+      - 'scripts/npm-owner-readiness*.mjs'
+      - 'scripts/npm-candidate-scope.mjs'
+      - 'docs/npm-release-candidate-plan.json'
+      - 'docs/npm-trusted-publishing.md'
+      - '**/package.json'
+      - '**/package-lock.json'
+      - '.github/workflows/npm-trusted-publishing-readiness.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - run: node --test scripts/npm-owner-readiness.test.mjs
+      - run: node scripts/npm-owner-readiness.mjs > "$RUNNER_TEMP/npm-owner-readiness.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: npm-owner-readiness
+          path: ${{ runner.temp }}/npm-owner-readiness.json
+          if-no-files-found: error
+          retention-days: 30
