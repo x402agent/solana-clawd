@@ -1,0 +1,61 @@
+name: npm release evidence bundle
+on:
+  pull_request:
+    paths:
+      - 'scripts/npm_release_evidence.py'
+      - 'scripts/test_npm_release_evidence.py'
+      - '.github/workflows/npm-release-evidence-bundle.yml'
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Exact merged newnew commit with successful push runs
+        required: true
+        type: string
+      npm_run:
+        description: Staged prerelease reproducibility push run ID
+        required: true
+        type: string
+      wallet_run:
+        description: Wallet Lean push run ID
+        required: true
+        type: string
+      attestation_run:
+        description: Attestation Lean push run ID
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s scripts -p test_npm_release_evidence.py
+  assemble:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/newnew'
+    needs: tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Validate successful default-branch CI evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVIDENCE_COMMIT: ${{ inputs.commit }}
+          NPM_RUN: ${{ inputs.npm_run }}
+          WALLET_RUN: ${{ inputs.wallet_run }}
+          ATTESTATION_RUN: ${{ inputs.attestation_run }}
+        run: python3 scripts/npm_release_evidence.py "$EVIDENCE_COMMIT" "$NPM_RUN" "$WALLET_RUN" "$ATTESTATION_RUN" "$RUNNER_TEMP/release-evidence"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: npm-release-evidence-candidate
+          path: ${{ runner.temp }}/release-evidence/
+          if-no-files-found: error
+          retention-days: 30
