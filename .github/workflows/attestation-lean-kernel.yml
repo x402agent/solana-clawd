@@ -2,12 +2,16 @@ name: Attestation Lean kernel verification
 on:
   pull_request:
     paths:
+      - 'scripts/npm-reproducible-candidate.mjs'
+      - '.github/workflows/npm-reproducible-candidates.yml'
       - 'attestation/formal_verification/**'
       - 'scripts/attestation-proof-receipt.py'
       - '.github/workflows/attestation-lean-kernel.yml'
   push:
     branches: [newnew]
     paths:
+      - 'scripts/npm-reproducible-candidate.mjs'
+      - '.github/workflows/npm-reproducible-candidates.yml'
       - 'attestation/formal_verification/**'
       - 'scripts/attestation-proof-receipt.py'
       - '.github/workflows/attestation-lean-kernel.yml'

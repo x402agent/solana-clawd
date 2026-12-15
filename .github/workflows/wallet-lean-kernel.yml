@@ -2,12 +2,16 @@ name: Wallet Lean kernel verification
 on:
   pull_request:
     paths:
+      - 'scripts/npm-reproducible-candidate.mjs'
+      - '.github/workflows/npm-reproducible-candidates.yml'
       - 'packages/agentwallet/lean/**'
       - '.github/workflows/wallet-lean-kernel.yml'
       - 'scripts/wallet-proof-receipt.py'
   push:
     branches: [newnew]
     paths:
+      - 'scripts/npm-reproducible-candidate.mjs'
+      - '.github/workflows/npm-reproducible-candidates.yml'
       - 'packages/agentwallet/lean/**'
       - '.github/workflows/wallet-lean-kernel.yml'
       - 'scripts/wallet-proof-receipt.py'
